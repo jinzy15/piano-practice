@@ -57,7 +57,7 @@ const SND=/*SOUNDS*/;
 /*MUSIC*/
 const DSP=(()=>{
 /*DSP*/
-return{yin,chroma,rms,noteName};})(),{yin,chroma,rms,noteName}=DSP;
+return{yin,chroma,rms,noteName,activ,offCents,fft,LO,HI};})(),{yin,chroma,rms,noteName,activ,offCents,fft,LO,HI}=DSP;
 /*EAR*/
 const $=i=>document.getElementById(i);
 let style='post',mode='song',bpm=80,ctx,B={},bus={},playing=false,timer,evs=[],ptr=0,base=0,t0=0,b0=0,loop=0,view='',raf,gen=0,live=[],q=[];
@@ -214,14 +214,18 @@ const beatNow=()=>beatAt(ctx.currentTime-(ctx.outputLatency||ctx.baseLatency||0)
 const keysOf=k=>TX.g[k].map(n=>OPEN[n[1]]+n[2]);
 const rivals=()=>TX.ks.map(k=>[...new Set(keysOf(k).map(x=>x%12))]);
 function mark(i){lit.add(i);$('h'+i)?.classList.add('good');streak++;}
-function say(x){const m=x.y&&x.y.clear>.8?noteName(x.y.midi):'';$('heard').innerHTML=(m?'听到 '+m+'　':'')+(streak>1?'<b>连着亮了 '+streak+' 个</b>':'');}
+// 只显示这一下弹的音，过一会儿就收起；拿不准时明说，不留着上一个音
+let sayT,chordy=false;
+function say(t){$('heard').innerHTML=(t?'听到 '+t+'　':'')+(streak>1?'<b>连着亮了 '+streak+' 个</b>':'');clearTimeout(sayT);if(t)sayT=setTimeout(()=>{if(earOn)say('');},1600);}
+const nameAt=i=>{const k=TX.ks[i],ks=keysOf(k);return ks.length>1?S().chords[Math.floor(k/4)%S().len]:noteName(ks[0]);};
+function heard(x){if(!x.last)return;const ch=TX&&TX.ks.every(k=>TX.g[k].length>1);if(!ch)say(x.m?noteName(x.m):'了，但没认准');}
 function got(x){if(used.has(x.id))return;
- if(playing&&waiting){if(x.id!==wPrev&&matches(x,keysOf(TX.ks[wi]),rivals())){used.add(x.id);wPrev=x.id;mark(wi);say(x);wi++;if(wi>=TX.ks.length){wi=0;setTimeout(()=>{if(playing&&waiting)clearLit();},350);}cursor(swing(TX.ks[wi]));}else if(x.y||x.c)say(x);return;}
+ if(playing&&waiting){if(x.id!==wPrev&&matches(x,keysOf(TX.ks[wi]),rivals())){used.add(x.id);wPrev=x.id;mark(wi);say(nameAt(wi));wi++;if(wi>=TX.ks.length){wi=0;setTimeout(()=>{if(playing&&waiting)clearLit();},350);}cursor(swing(TX.ks[wi]));}else heard(x);return;}
  if(playing&&TX&&q.length){const sp=60/bpm,len=S().len*4,b=beatNow()-q[0][0]-(nowS()-x.t)/sp,r=b%len;let best=null;
   TX.ks.forEach((k,i)=>{const n=TX.g[k][0],a=swing(k);if(lit.has(i))return;let d=Math.abs(r-a);if(i===0)d=Math.min(d,Math.abs(r-len));if(d*sp<.22||n[5]&&r>a&&r<a+n[3])(best=best||[]).push([d,i]);});
-  if(best)for(const[,i]of best.sort((a,b)=>a[0]-b[0]))if(matches(x,keysOf(TX.ks[i]),rivals())){used.add(x.id);if(i===0&&r>len/2)early=true;mark(i);break;}}
- if(!TX&&x.y&&x.y.clear>.8){document.querySelectorAll('.nt').forEach(g=>g.classList.toggle('me',+g.dataset.m===x.y.midi));clearTimeout(meT);meT=setTimeout(()=>document.querySelectorAll('.nt.me').forEach(g=>g.classList.remove('me')),600);}
- say(x);}
+  if(best)for(const[,i]of best.sort((a,b)=>a[0]-b[0]))if(matches(x,keysOf(TX.ks[i]),rivals())){used.add(x.id);if(i===0&&r>len/2)early=true;mark(i);say(nameAt(i));return;}}
+ if(!TX&&x.m){document.querySelectorAll('.nt').forEach(g=>g.classList.toggle('me',+g.dataset.m===x.m));clearTimeout(meT);meT=setTimeout(()=>document.querySelectorAll('.nt.me').forEach(g=>g.classList.remove('me')),900);}
+ heard(x);}
 let waiting=false,early=false,passed=-1,pass=-1;
 function clearLit(){lit.forEach(i=>$('h'+i)?.classList.remove('good'));lit=new Set();if(early&&!waiting){early=false;lit.add(0);$('h0')?.classList.add('good');}}
 function cursor(x){const[cx,cy]=TX.X(x),c=$('cur');c.setAttribute('visibility','visible');for(const[a,v]of[['x1',cx],['x2',cx],['y1',cy-10],['y2',cy+90]])c.setAttribute(a,v);}
@@ -229,7 +233,7 @@ function cursor(x){const[cx,cy]=TX.X(x),c=$('cur');c.setAttribute('visibility','
 function follow(x,p){if(p!==pass){pass=p;passed=-1;clearLit();}if(!earOn)return;TX.ks.forEach((k,i)=>{if(i>passed&&(x-swing(k)-(TX.g[k][0][5]?TX.g[k][0][3]:0))*60/bpm>.45){passed=i;if(!lit.has(i))streak=0;}});}
 // ---- 调音器：也用来确认声音进来了 ----
 const STR6=[[40,'6 弦 E'],[45,'5 弦 A'],[50,'4 弦 D'],[55,'3 弦 G'],[59,'2 弦 B'],[64,'1 弦 E']];
-let tuOn=false,tuN=null,tuT=0,tuF=.002,tuLock=-1,tuC=[],tuSeen=0,tuHeard=false,tuLast=0,tuPoll=0,w0=null,tuZero=true;
+let tuOn=false,tuN=null,tuT=0,tuF=.002,tuLock=-1,tuC=[],tuSeen=0,tuHeard=false,tuLast=0,tuPoll=0,w0=null,tuZero=true,tuQ=null;
 $('strs').replaceChildren(...STR6.map(([m,n],i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed','false');b.onclick=()=>{tuLock=tuLock===i?-1:i;tuC=[];[...$('strs').children].forEach((x,k)=>x.setAttribute('aria-pressed',k===tuLock));};return b;}));
 const db=v=>20*Math.log10(v+1e-9);
 function tuReset(){tuN=[];tuT=nowS()+1.5;tuC=[];tuHeard=false;tuZero=true;tuSeen=nowS();$('ndl').hidden=true;$('nz').textContent='先别弹，正在听杂音…';$('tres').textContent='先安静 1 秒';[...$('strs').children].forEach(b=>b.classList.remove('okk'));}
@@ -241,12 +245,12 @@ function humOf(){const n=an0.frequencyBinCount,f=new Float32Array(n),w=rc.sample
 function tuLoop(){if(!tuOn)return;requestAnimationFrame(tuLoop);if(!an0)return;if(!w0)w0=new Float32Array(16384);an0.getFloatTimeDomainData(w0);const t=nowS(),l=rms(w0,16384-2048,16384);if(l>1e-6)tuZero=false;
  const c=$('wave'),g=c.getContext('2d');g.clearRect(0,0,1000,110);g.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue(l>tuF&&!tuN?'--ok':'--dim');g.lineWidth=2;g.beginPath();for(let x=0;x<1000;x++){const v=w0[16384-4000+x*4],y=55-52*Math.tanh(v*6);x?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();
  const dev=$('rdev').selectedOptions[0]?.text||'默认输入';
- if(tuN){tuN.push(l);$('tin').textContent='输入：'+dev;if(t<tuT)return;tuN.sort((a,b)=>a-b);const q=tuN[Math.floor(tuN.length*.5)];tuF=Math.max(.0008,tuN[Math.floor(tuN.length*.8)]*2.5);tuN=null;tuSeen=t;const d=db(q),[h,hz]=humOf();
+ if(tuN){tuN.push(l);$('tin').textContent='输入：'+dev;if(t<tuT)return;tuN.sort((a,b)=>a-b);const q=tuN[Math.floor(tuN.length*.5)];tuF=Math.max(.0008,tuN[Math.floor(tuN.length*.8)]*2.5);tuN=null;tuSeen=t;an.getFloatTimeDomainData(abuf);tuQ=abuf.slice();const d=db(q),[h,hz]=humOf();
   $('nz').textContent=tuZero?'电脑收到的是完全静音，连杂音都没有。':'安静时的杂音：'+(d<-62?'很小':d<-48?'有一点':'明显')+'（'+Math.round(d)+' 分贝）'+(d>=-62?h>.5?'，像 '+hz+' 赫兹的电源嗡嗡声':'，像沙沙声':'');$('tres').textContent='拨一根弦';return;}
- if(l>tuF){tuHeard=true;tuSeen=t;}
  $('tin').textContent=tuHeard?'✓ 声音进来了：'+dev:t-tuSeen>6?(tuZero?dev+' 没有送来任何声音。看看 USB 线、音箱电源，以及音箱自己的调音器有没有开着（开着会静音）。':'只听到杂音，没听到琴声。看看琴的音量旋钮和琴线。'):'正在听 '+dev+'，拨一根弦';
  if(t-tuPoll<.06)return;tuPoll=t;
- if(l>tuF){an.getFloatTimeDomainData(abuf);const y=yin(abuf,rc.sampleRate,.12);if(y&&y.clear>.75){const p=y.midi+y.cents/100;let i=tuLock;if(i<0){let b=9;STR6.forEach(([m],k)=>{const e=Math.abs(p-m);if(e<b){b=e;i=k;}});if(b>2.6)return;}
+ let pk=LO,av=null,sum=0,ce=null;if(l>tuF*.44){an.getFloatTimeDomainData(abuf);av=activ(abuf,rc.sampleRate,8192,tuQ);if(av){for(let m=LO;m<=HI;m++){sum+=av[m];if(av[m]>av[pk])pk=m;}if(av.left>.35&&av[pk]>.3*sum)ce=offCents(abuf,rc.sampleRate,pk,tuQ);}}
+ if(ce!==null){tuHeard=true;tuSeen=t;{const p=pk+ce/100;let i=tuLock;if(i<0){let b=9;STR6.forEach(([m],k)=>{const e=Math.abs(p-m);if(e<b){b=e;i=k;}});if(b>2.6)return;}
    let e=(p-STR6[i][0])*100;if(Math.abs(e)>900)e-=1200*Math.round(e/1200);if(tuC.i!==i||tuC.length&&Math.abs(tuC.at(-1)-e)>60){tuC=[];tuC.i=i;}tuC.push(e);if(tuC.length>7)tuC.shift();if(tuC.length<3)return;
    const m=[...tuC].sort((a,b)=>a-b)[tuC.length>>1],ok=Math.abs(m)<=5,n=$('ndl');tuLast=t;n.hidden=false;n.className=ok?'okk':'';n.style.left=Math.max(1,Math.min(99,50+m))+'%';const a=Math.round(Math.abs(m));
    $('tres').textContent=STR6[i][1]+'：'+(ok?'准了':(m<0?'偏低 ':'偏高 ')+a+(m<0?'，拧紧一点':'，放松一点'));$('tres').style.color=ok?'var(--ok)':'';if(ok&&tuC.length>=6)$('strs').children[i].classList.add('okk');else if(a>12)$('strs').children[i].classList.remove('okk');}}

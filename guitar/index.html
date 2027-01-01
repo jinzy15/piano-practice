@@ -171,42 +171,56 @@ function templates(){
     let s=0;for(const v of t)s+=v;for(let b=0;b<NB;b++)t[b]/=s;TPL.push({m,t});}
   return TPL;
 }
-function chroma(x,sr,w=16384){
-  const N=16384,re=new Float64Array(N),im=new Float64Array(N),o=x.length-w;if(o<0)return null;
-  for(let i=0;i<w;i++)re[i]=x[o+i]*(0.5-0.5*Math.cos(2*Math.PI*i/w));
-  fft(re,im);
-  const v=new Float32Array(NB),mag=k=>Math.hypot(re[k],im[k]);
-  let p2=mag(1),p1=mag(2);
-  for(let k=3;k<N/2&&k*sr/N<2700;k++){const c=mag(k);
-    if(p1>p2&&p1>=c){const q=p2+c-2*p1,d=q<0?(p2-c)/(2*q):0,f=(k-1+d)*sr/N,pos=(69+12*Math.log2(f/440)-B0)*BIN;
-      if(pos>-1&&pos<NB){const a=Math.sqrt(p1);for(let b=Math.max(0,Math.floor(pos-2));b<=Math.min(NB-1,pos+2);b++)v[b]=Math.max(v[b],a*Math.exp(-0.5*Math.pow((b-pos)/0.9,2)));}}
-    p2=p1;p1=c;}
+function mags(x,w){const N=16384,re=new Float64Array(N),im=new Float64Array(N),o=x.length-w;for(let i=0;i<w;i++)re[i]=x[o+i]*(0.5-0.5*Math.cos(2*Math.PI*i/w));fft(re,im);const m=new Float32Array(N/2);for(let k=0;k<N/2;k++)m[k]=Math.hypot(re[k],im[k]);return m;}
+// 每个音的强度。pre：拨弦之前的声音，用来扣掉余音和杂音
+function activ(x,sr,w=16384,pre){
+  const N=16384;if(x.length<w)return null;
+  const M=mags(x,w),P=pre&&pre.length>=w?mags(pre,w):null,v=new Float32Array(NB),R=Math.round(N/w);let tot=0,left=0;
+  for(let k=3;k*sr/N<2700;k++){const p1=M[k-1],p2=M[k-2],c=M[k];
+    if(p1>p2&&p1>=c){let a=p1;tot+=p1;if(P){let q=0;for(let j=k-1-R;j<=k-1+R;j++)q=Math.max(q,P[j]||0);a=Math.max(0,p1-1.15*q);}left+=a;if(!a)continue;
+      const q=p2+c-2*p1,d=q<0?(p2-c)/(2*q):0,f=(k-1+d)*sr/N,pos=(69+12*Math.log2(f/440)-B0)*BIN;
+      if(pos>-1&&pos<NB){a=Math.sqrt(a);for(let b=Math.max(0,Math.floor(pos-2));b<=Math.min(NB-1,pos+2);b++)v[b]=Math.max(v[b],a*Math.exp(-0.5*Math.pow((b-pos)/0.9,2)));}}}
   let mx=0;for(const a of v)mx=Math.max(mx,a);if(!mx)return null;
   for(let b=0;b<NB;b++)v[b]=v[b]<mx*0.06?0:v[b]/mx;
   const T=templates(),g=new Float32Array(T.length).fill(0.1),est=new Float32Array(NB);
   for(let it=0;it<60;it++){est.fill(1e-6);T.forEach((t,j)=>{if(g[j]>1e-5)for(let b=0;b<NB;b++)est[b]+=g[j]*t.t[b];});
     T.forEach((t,j)=>{if(g[j]<=1e-5)return;let s=0;for(let b=0;b<NB;b++)if(t.t[b])s+=t.t[b]*v[b]/est[b];g[j]*=s/1.03;});}
-  const c=new Float32Array(12);T.forEach((t,j)=>c[t.m%12]+=g[j]);
-  const m=Math.max(...c);return Array.from(c,a=>a/m);
+  const a={};T.forEach((t,j)=>a[t.m]=(a[t.m]||0)+g[j]);a.left=left/tot;return a;
+}
+function chroma(x,sr,w){const a=activ(x,sr,w);if(!a)return null;const c=new Float32Array(12);for(let m=LO;m<=HI;m++)c[m%12]+=a[m];const mx=Math.max(...c);return Array.from(c,v=>v/mx);}
+// 细调：看各次泛音离 midi 差多少音分，扣掉 pre 里的杂音，取加权中位数
+function offCents(x,sr,midi,pre){
+  const N=16384,M=mags(x,N),P=pre?mags(pre,N):null,L=[];
+  for(let h=1;h<=6;h++){const f=hz(midi)*h,a=Math.floor(f*Math.pow(2,-90/1200)*N/sr),b=Math.ceil(f*Math.pow(2,90/1200)*N/sr);let k=-1,best=0;
+    for(let i=a;i<=b;i++)if(M[i]>=M[i-1]&&M[i]>M[i+1]){let q=0;if(P)for(let j=i-2;j<=i+2;j++)q=Math.max(q,P[j]);const v=M[i]-1.5*q;if(v>best){best=v;k=i;}}
+    if(k<0)continue;const l=v=>Math.log(v+1e-9),p=l(M[k-1]),c=l(M[k]),n=l(M[k+1]),g=(k+(p-n)/(2*(p+n-2*c)))*sr/N;L.push([1200*Math.log2(g/f),best*Math.min(h,3)]);}
+  if(!L.length)return null;L.sort((a,b)=>a[0]-b[0]);let t=0,s=0;for(const z of L)t+=z[1];for(const z of L){s+=z[1];if(s>=t/2)return z[0];}
 }
 
-return{yin,chroma,rms,noteName};})(),{yin,chroma,rms,noteName}=DSP;
+return{yin,chroma,rms,noteName,activ,offCents,fft,LO,HI};})(),{yin,chroma,rms,noteName,activ,offCents,fft,LO,HI}=DSP;
 // ---- 听：找到每次拨弦，再分两次辨认（先快后准） ----
 class Ear{
- constructor(sr,floor){this.sr=sr;this.floor=floor;this.h=[];this.on=-1;this.st=2;this.id=0;}
- // x：最近的声音；t：现在的秒数。返回 null 或 {id,t,y,c}
- push(x,t){const n=x.length,N=512;let s=0;for(let i=n-N;i<n;i++){const d=x[i]-x[i-1];s+=d*d;}const hf=Math.sqrt(s/N),l=rms(x,n-1024,n);this.level=l;
-  while(this.h.length&&t-this.h[0][0]>.09)this.h.shift();
-  const low=this.h.length?Math.min(...this.h.map(a=>a[1])):1;this.h.push([t,hf]);
-  if(l>this.floor&&hf>low*1.6&&t-this.on>.11){this.on=t;this.st=0;this.id++;return null;}
+ constructor(sr,floor){this.sr=sr;this.floor=floor;this.h=[];this.on=-1;this.st=2;this.id=0;this.nf=null;}
+ spec(x){const N=2048,re=new Float64Array(N),im=new Float64Array(N),o=x.length-N/2;for(let i=0;i<N/2;i++)re[i]=x[o+i]*(0.5-0.5*Math.cos(4*Math.PI*i/N));fft(re,im);const a=Math.ceil(70*N/this.sr),b=Math.floor(4000*N/this.sr),m=new Float32Array(b-a);for(let k=a;k<b;k++)m[k-a]=Math.hypot(re[k],im[k]);return m;}
+ // x：最近的声音；t：现在的秒数。拨弦 = 频谱里突然多出一块，持续的杂音不算
+ push(x,t){const n=x.length,m=this.spec(x),l=rms(x,n-1024,n);this.level=l;
+  while(this.h.length&&t-this.h[0][0]>.085)this.h.shift();
+  let up=0,old=0;for(let k=0;k<m.length;k++){let q=0;for(const[,p]of this.h)q=Math.max(q,p[k]);up+=Math.max(0,m[k]-q);old+=q;}
+  const full=this.h.length>3;this.h.push([t,m]);
+  // nf：平时杂音的起伏，慢慢跟着变
+  if(full){if(this.nf===null)this.nf=up;else if(up<this.nf*3)this.nf+=.02*(up-this.nf);}
+  if(full&&up>this.nf*4+.0008&&up>old*.22&&t-this.on>.11&&l>.0006){this.on=t;this.st=0;this.id++;this.pre=x.slice(0,n-Math.round(this.sr*.03));return null;}
   const d=t-this.on;
-  if(this.st===0&&d>=.085||this.st===1&&d>=.165){const w=this.st?8192:4096;this.st++;return{id:this.id,t:this.on,y:yin(x,this.sr),c:chroma(x,this.sr,w)};}
+  if(this.st===0&&d>=.085||this.st===1&&d>=.165){const w=this.st?8192:4096;this.st++;const y=yin(x,this.sr),r={id:this.id,t:this.on,y,c:chroma(x,this.sr,w),last:this.st===2};if(r.last)r.m=this.note(x,y);return r;}
   return null;}
+ // 这一下弹的是哪个音：先扣掉余音和杂音，再和波形周期互相印证；拿不准就返回 null
+ note(x,y){let a=activ(x,this.sr,8192,this.pre);if(!a||a.left<.12)a=activ(x,this.sr,8192);if(!a)return null;let b=LO,s=0;for(let m=LO;m<=HI;m++){s+=a[m];if(a[m]>a[b])b=m;}
+  if(y&&y.clear>.8&&a[y.midi]>.6*a[b])return y.midi;return a[b]>.3*s?b:null;}
 }
 function fit(c,p){let a=0,n=0;for(let i=0;i<12;i++){n+=c[i]*c[i];if(p.includes(i))a+=c[i];}return n?a/Math.sqrt(p.length*n):0;}
 // ks：应弹的音（MIDI）；rivals：同一段里的其他和弦
 function matches(r,ks,rivals=[]){const p=[...new Set(ks.map(k=>k%12))];
- if(p.length===1)return!!(r.y&&r.y.clear>.8&&(r.y.midi-ks[0])%12===0||r.c&&r.c[p[0]]>.5);
+ if(p.length===1)return!!(r.m&&r.m%12===p[0]||r.y&&r.y.clear>.8&&(r.y.midi-ks[0])%12===0||r.c&&r.c[p[0]]>.5);
  if(!r.c)return false;const m=fit(r.c,p);return m>.72&&rivals.every(q=>fit(r.c,q)<=m+.01);}
 
 const $=i=>document.getElementById(i);
@@ -364,14 +378,18 @@ const beatNow=()=>beatAt(ctx.currentTime-(ctx.outputLatency||ctx.baseLatency||0)
 const keysOf=k=>TX.g[k].map(n=>OPEN[n[1]]+n[2]);
 const rivals=()=>TX.ks.map(k=>[...new Set(keysOf(k).map(x=>x%12))]);
 function mark(i){lit.add(i);$('h'+i)?.classList.add('good');streak++;}
-function say(x){const m=x.y&&x.y.clear>.8?noteName(x.y.midi):'';$('heard').innerHTML=(m?'听到 '+m+'　':'')+(streak>1?'<b>连着亮了 '+streak+' 个</b>':'');}
+// 只显示这一下弹的音，过一会儿就收起；拿不准时明说，不留着上一个音
+let sayT,chordy=false;
+function say(t){$('heard').innerHTML=(t?'听到 '+t+'　':'')+(streak>1?'<b>连着亮了 '+streak+' 个</b>':'');clearTimeout(sayT);if(t)sayT=setTimeout(()=>{if(earOn)say('');},1600);}
+const nameAt=i=>{const k=TX.ks[i],ks=keysOf(k);return ks.length>1?S().chords[Math.floor(k/4)%S().len]:noteName(ks[0]);};
+function heard(x){if(!x.last)return;const ch=TX&&TX.ks.every(k=>TX.g[k].length>1);if(!ch)say(x.m?noteName(x.m):'了，但没认准');}
 function got(x){if(used.has(x.id))return;
- if(playing&&waiting){if(x.id!==wPrev&&matches(x,keysOf(TX.ks[wi]),rivals())){used.add(x.id);wPrev=x.id;mark(wi);say(x);wi++;if(wi>=TX.ks.length){wi=0;setTimeout(()=>{if(playing&&waiting)clearLit();},350);}cursor(swing(TX.ks[wi]));}else if(x.y||x.c)say(x);return;}
+ if(playing&&waiting){if(x.id!==wPrev&&matches(x,keysOf(TX.ks[wi]),rivals())){used.add(x.id);wPrev=x.id;mark(wi);say(nameAt(wi));wi++;if(wi>=TX.ks.length){wi=0;setTimeout(()=>{if(playing&&waiting)clearLit();},350);}cursor(swing(TX.ks[wi]));}else heard(x);return;}
  if(playing&&TX&&q.length){const sp=60/bpm,len=S().len*4,b=beatNow()-q[0][0]-(nowS()-x.t)/sp,r=b%len;let best=null;
   TX.ks.forEach((k,i)=>{const n=TX.g[k][0],a=swing(k);if(lit.has(i))return;let d=Math.abs(r-a);if(i===0)d=Math.min(d,Math.abs(r-len));if(d*sp<.22||n[5]&&r>a&&r<a+n[3])(best=best||[]).push([d,i]);});
-  if(best)for(const[,i]of best.sort((a,b)=>a[0]-b[0]))if(matches(x,keysOf(TX.ks[i]),rivals())){used.add(x.id);if(i===0&&r>len/2)early=true;mark(i);break;}}
- if(!TX&&x.y&&x.y.clear>.8){document.querySelectorAll('.nt').forEach(g=>g.classList.toggle('me',+g.dataset.m===x.y.midi));clearTimeout(meT);meT=setTimeout(()=>document.querySelectorAll('.nt.me').forEach(g=>g.classList.remove('me')),600);}
- say(x);}
+  if(best)for(const[,i]of best.sort((a,b)=>a[0]-b[0]))if(matches(x,keysOf(TX.ks[i]),rivals())){used.add(x.id);if(i===0&&r>len/2)early=true;mark(i);say(nameAt(i));return;}}
+ if(!TX&&x.m){document.querySelectorAll('.nt').forEach(g=>g.classList.toggle('me',+g.dataset.m===x.m));clearTimeout(meT);meT=setTimeout(()=>document.querySelectorAll('.nt.me').forEach(g=>g.classList.remove('me')),900);}
+ heard(x);}
 let waiting=false,early=false,passed=-1,pass=-1;
 function clearLit(){lit.forEach(i=>$('h'+i)?.classList.remove('good'));lit=new Set();if(early&&!waiting){early=false;lit.add(0);$('h0')?.classList.add('good');}}
 function cursor(x){const[cx,cy]=TX.X(x),c=$('cur');c.setAttribute('visibility','visible');for(const[a,v]of[['x1',cx],['x2',cx],['y1',cy-10],['y2',cy+90]])c.setAttribute(a,v);}
@@ -379,7 +397,7 @@ function cursor(x){const[cx,cy]=TX.X(x),c=$('cur');c.setAttribute('visibility','
 function follow(x,p){if(p!==pass){pass=p;passed=-1;clearLit();}if(!earOn)return;TX.ks.forEach((k,i)=>{if(i>passed&&(x-swing(k)-(TX.g[k][0][5]?TX.g[k][0][3]:0))*60/bpm>.45){passed=i;if(!lit.has(i))streak=0;}});}
 // ---- 调音器：也用来确认声音进来了 ----
 const STR6=[[40,'6 弦 E'],[45,'5 弦 A'],[50,'4 弦 D'],[55,'3 弦 G'],[59,'2 弦 B'],[64,'1 弦 E']];
-let tuOn=false,tuN=null,tuT=0,tuF=.002,tuLock=-1,tuC=[],tuSeen=0,tuHeard=false,tuLast=0,tuPoll=0,w0=null,tuZero=true;
+let tuOn=false,tuN=null,tuT=0,tuF=.002,tuLock=-1,tuC=[],tuSeen=0,tuHeard=false,tuLast=0,tuPoll=0,w0=null,tuZero=true,tuQ=null;
 $('strs').replaceChildren(...STR6.map(([m,n],i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed','false');b.onclick=()=>{tuLock=tuLock===i?-1:i;tuC=[];[...$('strs').children].forEach((x,k)=>x.setAttribute('aria-pressed',k===tuLock));};return b;}));
 const db=v=>20*Math.log10(v+1e-9);
 function tuReset(){tuN=[];tuT=nowS()+1.5;tuC=[];tuHeard=false;tuZero=true;tuSeen=nowS();$('ndl').hidden=true;$('nz').textContent='先别弹，正在听杂音…';$('tres').textContent='先安静 1 秒';[...$('strs').children].forEach(b=>b.classList.remove('okk'));}
@@ -391,12 +409,12 @@ function humOf(){const n=an0.frequencyBinCount,f=new Float32Array(n),w=rc.sample
 function tuLoop(){if(!tuOn)return;requestAnimationFrame(tuLoop);if(!an0)return;if(!w0)w0=new Float32Array(16384);an0.getFloatTimeDomainData(w0);const t=nowS(),l=rms(w0,16384-2048,16384);if(l>1e-6)tuZero=false;
  const c=$('wave'),g=c.getContext('2d');g.clearRect(0,0,1000,110);g.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue(l>tuF&&!tuN?'--ok':'--dim');g.lineWidth=2;g.beginPath();for(let x=0;x<1000;x++){const v=w0[16384-4000+x*4],y=55-52*Math.tanh(v*6);x?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();
  const dev=$('rdev').selectedOptions[0]?.text||'默认输入';
- if(tuN){tuN.push(l);$('tin').textContent='输入：'+dev;if(t<tuT)return;tuN.sort((a,b)=>a-b);const q=tuN[Math.floor(tuN.length*.5)];tuF=Math.max(.0008,tuN[Math.floor(tuN.length*.8)]*2.5);tuN=null;tuSeen=t;const d=db(q),[h,hz]=humOf();
+ if(tuN){tuN.push(l);$('tin').textContent='输入：'+dev;if(t<tuT)return;tuN.sort((a,b)=>a-b);const q=tuN[Math.floor(tuN.length*.5)];tuF=Math.max(.0008,tuN[Math.floor(tuN.length*.8)]*2.5);tuN=null;tuSeen=t;an.getFloatTimeDomainData(abuf);tuQ=abuf.slice();const d=db(q),[h,hz]=humOf();
   $('nz').textContent=tuZero?'电脑收到的是完全静音，连杂音都没有。':'安静时的杂音：'+(d<-62?'很小':d<-48?'有一点':'明显')+'（'+Math.round(d)+' 分贝）'+(d>=-62?h>.5?'，像 '+hz+' 赫兹的电源嗡嗡声':'，像沙沙声':'');$('tres').textContent='拨一根弦';return;}
- if(l>tuF){tuHeard=true;tuSeen=t;}
  $('tin').textContent=tuHeard?'✓ 声音进来了：'+dev:t-tuSeen>6?(tuZero?dev+' 没有送来任何声音。看看 USB 线、音箱电源，以及音箱自己的调音器有没有开着（开着会静音）。':'只听到杂音，没听到琴声。看看琴的音量旋钮和琴线。'):'正在听 '+dev+'，拨一根弦';
  if(t-tuPoll<.06)return;tuPoll=t;
- if(l>tuF){an.getFloatTimeDomainData(abuf);const y=yin(abuf,rc.sampleRate,.12);if(y&&y.clear>.75){const p=y.midi+y.cents/100;let i=tuLock;if(i<0){let b=9;STR6.forEach(([m],k)=>{const e=Math.abs(p-m);if(e<b){b=e;i=k;}});if(b>2.6)return;}
+ let pk=LO,av=null,sum=0,ce=null;if(l>tuF*.44){an.getFloatTimeDomainData(abuf);av=activ(abuf,rc.sampleRate,8192,tuQ);if(av){for(let m=LO;m<=HI;m++){sum+=av[m];if(av[m]>av[pk])pk=m;}if(av.left>.35&&av[pk]>.3*sum)ce=offCents(abuf,rc.sampleRate,pk,tuQ);}}
+ if(ce!==null){tuHeard=true;tuSeen=t;{const p=pk+ce/100;let i=tuLock;if(i<0){let b=9;STR6.forEach(([m],k)=>{const e=Math.abs(p-m);if(e<b){b=e;i=k;}});if(b>2.6)return;}
    let e=(p-STR6[i][0])*100;if(Math.abs(e)>900)e-=1200*Math.round(e/1200);if(tuC.i!==i||tuC.length&&Math.abs(tuC.at(-1)-e)>60){tuC=[];tuC.i=i;}tuC.push(e);if(tuC.length>7)tuC.shift();if(tuC.length<3)return;
    const m=[...tuC].sort((a,b)=>a-b)[tuC.length>>1],ok=Math.abs(m)<=5,n=$('ndl');tuLast=t;n.hidden=false;n.className=ok?'okk':'';n.style.left=Math.max(1,Math.min(99,50+m))+'%';const a=Math.round(Math.abs(m));
    $('tres').textContent=STR6[i][1]+'：'+(ok?'准了':(m<0?'偏低 ':'偏高 ')+a+(m<0?'，拧紧一点':'，放松一点'));$('tres').style.color=ok?'var(--ok)':'';if(ok&&tuC.length>=6)$('strs').children[i].classList.add('okk');else if(a>12)$('strs').children[i].classList.remove('okk');}}
