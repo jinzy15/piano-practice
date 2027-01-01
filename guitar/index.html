@@ -28,7 +28,7 @@ svg .fg{fill:var(--cool);font-size:12px}svg .cn{fill:var(--go);font-size:16px;fo
 <label><input type="checkbox" id="pD" checked>鼓</label><label><input type="checkbox" id="pB" checked>贝斯</label><label><input type="checkbox" id="pG" checked>伴奏和弦</label></div>
 <div class="row"><button id="tune" aria-pressed="false" aria-controls="tuner">调音 / 检查声音</button><button id="ear" aria-pressed="false">听我弹</button><select id="rdev" aria-label="吉他输入" hidden></select>
 <div id="lev" hidden style="height:8px;width:90px;background:var(--line);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:0;background:var(--go)"></i></div>
-<label id="waitL" hidden><input type="checkbox" id="wait">等我弹对再走</label><span id="heard" role="status"></span></div><p id="earT" class="dim" hidden></p>
+<label id="waitL" hidden><input type="checkbox" id="wait">等我弹对再走</label><span id="heard" role="status"></span></div><p id="earT" class="dim" hidden></p><p id="noThr" role="status" hidden></p>
 <section class="card" id="tuner" hidden><p id="tin" role="status" style="font-size:18px;font-weight:600"></p>
 <canvas id="wave" width="1000" height="110" role="img" aria-label="实时波形"></canvas><p class="dim" style="margin-top:0">上面是电脑此刻收到的声音。拨弦时它会跳，就说明声音进来了。</p>
 <div class="row" id="strs" role="group" aria-label="选一根弦"></div>
@@ -329,7 +329,14 @@ async function openIn(id,auto=true){rs?.getTracks().forEach(t=>t.stop());rs=awai
  await rc.resume();rn?.disconnect();rn=rc.createScriptProcessor(4096,2,2);rn.onaudioprocess=e=>{const c=[0,1].map(k=>e.inputBuffer.getChannelData(k).slice());let m=0;for(const v of c[0])m=Math.max(m,Math.abs(v));$('lev').firstElementChild.style.width=Math.min(100,Math.max(0,100+20*Math.log10(m+1e-5)*1.6))+'%';
   if(recOn){chunks.push(c);frames+=c[0].length;$('rt').textContent='正在录 '+mmss(frames/rc.sampleRate);if(frames>rc.sampleRate*600)endRec();}};
  const so=rc.createMediaStreamSource(rs);an=rc.createAnalyser();an.fftSize=16384;abuf=new Float32Array(16384);an0=rc.createAnalyser();an0.fftSize=16384;an0.smoothingTimeConstant=.5;so.connect(an0);const hp=rc.createBiquadFilter();hp.type='highpass';hp.frequency.value=65;so.connect(hp);hp.connect(an);so.connect(rn);rn.connect(rc.destination);
- const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'),cur=tr.getSettings().deviceId;$('rdev').replaceChildren(...ds.map(d=>{const o=new Option(d.label||'输入',d.deviceId);o.selected=d.deviceId===cur;return o;}));$('rdev').hidden=false;$('lev').hidden=false;const th=ds.find(d=>/THR/i.test(d.label));if(auto&&!id&&th&&th.deviceId!==cur)return openIn(th.deviceId,false);hintIn();}
+ const cur=tr.getSettings().deviceId,th=await devs(cur);if(auto&&!id&&th&&th.deviceId!==cur)return openIn(th.deviceId,false);hintIn();}
+const isThr=d=>/THR/i.test(d.label);
+// 刷新输入列表；没有 THR10II 就直说列表里有什么，并看看电脑有没有从 USB 认出它
+async function devs(cur){const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');$('rdev').replaceChildren(...ds.map(d=>{const o=new Option(d.label||'输入',d.deviceId);o.selected=d.deviceId===cur;return o;}));$('rdev').hidden=$('lev').hidden=false;
+ const th=ds.find(isThr),n=$('noThr');n.hidden=!!th;if(!th){let usb=false;try{if((await navigator.permissions.query({name:'midi'})).state==='granted')usb=[...(await navigator.requestMIDIAccess()).inputs.values()].some(x=>x.state==='connected'&&/THR/i.test(x.name));}catch(e){}
+  n.textContent='没找到 THR10II 的声音输入。'+(usb?'USB 线是通的，电脑认出了音箱，但没看到它的声音通道。请关掉音箱，等 6 秒再打开。':'请检查音箱开着，USB 线直接插在 Mac 上。')+'接好后这里会自动更新。现在能选的有：'+ds.map(d=>d.label||'未命名输入').join('、')+'。';}return th;}
+navigator.mediaDevices?.addEventListener('devicechange',async()=>{if(!rs)return;const cur=rs.getAudioTracks()[0].getSettings().deviceId,had=[...$('rdev').options].some(o=>/THR/i.test(o.text)),th=await devs(cur);
+ if(th&&!had&&!recOn&&th.deviceId!==cur)try{await openIn(th.deviceId,false);if(earOn)calib();if(tuOn)tuReset();}catch(e){earErr(e);}});
 function wav(){const n=Math.max(...chunks.map(c=>c.length)),b=new DataView(new ArrayBuffer(44+frames*n*3)),sr=rc.sampleRate,w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
  w(0,'RIFF');b.setUint32(4,36+frames*n*3,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,n,true);b.setUint32(24,sr,true);b.setUint32(28,sr*n*3,true);b.setUint16(32,n*3,true);b.setUint16(34,24,true);w(36,'data');b.setUint32(40,frames*n*3,true);
  let o=44;for(const c of chunks)for(let i=0;i<c[0].length;i++)for(let k=0;k<n;k++){const v=Math.round(Math.max(-1,Math.min(1,(c[k]||c[0])[i]))*8388607);b.setUint16(o,v&65535,true);b.setInt8(o+2,v>>16);o+=3;}return new Blob([b],{type:'audio/wav'});}
@@ -346,7 +353,7 @@ function earErr(e){$('earT').hidden=false;recErr(e,'earT');}
 function hintIn(){if(!earOn)return;const t=$('rdev').selectedOptions[0]?.text||'';$('earT').hidden=false;$('earT').textContent=/THR/i.test(t)?'听的是 THR10II 直接送来的声音。弹对的音会变绿，没弹对不扣分。':'正在用麦克风听。请戴耳机听伴奏，不然伴奏也会被当成你弹的；或者勾上“等我弹对再走”，那时没有伴奏。';}
 const waitOn=()=>earOn&&$('wait').checked&&!!TX&&mode!=='song';
 function waitUI(){$('waitL').hidden=!earOn||mode==='song'||!S().modes[mode]?.t;}
-$('ear').onclick=async()=>{if(earOn){earOn=false;ear=noise=null;$('ear').setAttribute('aria-pressed','false');$('heard').textContent='';$('earT').hidden=true;waitUI();if(playing)stop();$('demo').value='on';if(!recOn&&!tuOn){rs?.getTracks().forEach(t=>t.stop());rs=null;an=null;$('rdev').hidden=$('lev').hidden=true;}return;}
+$('ear').onclick=async()=>{if(earOn){earOn=false;ear=noise=null;$('ear').setAttribute('aria-pressed','false');$('heard').textContent='';$('earT').hidden=true;waitUI();if(playing)stop();$('demo').value='on';if(!recOn&&!tuOn){rs?.getTracks().forEach(t=>t.stop());rs=null;an=null;$('rdev').hidden=$('lev').hidden=$('noThr').hidden=true;}return;}
  $('ear').disabled=true;try{if(playing)stop();if(!rs||rs.getAudioTracks()[0].readyState!=='live')await openIn();earOn=true;$('ear').setAttribute('aria-pressed','true');$('demo').value='off';hintIn();waitUI();calib();listen();}catch(e){rs=null;earErr(e);}$('ear').disabled=false;};
 $('wait').onchange=()=>{if(playing)stop();};
 function listen(){if(!earOn)return;requestAnimationFrame(listen);if(!an)return;an.getFloatTimeDomainData(abuf);const t=nowS();
@@ -377,7 +384,7 @@ $('strs').replaceChildren(...STR6.map(([m,n],i)=>{const b=document.createElement
 const db=v=>20*Math.log10(v+1e-9);
 function tuReset(){tuN=[];tuT=nowS()+1.5;tuC=[];tuHeard=false;tuZero=true;tuSeen=nowS();$('ndl').hidden=true;$('nz').textContent='先别弹，正在听杂音…';$('tres').textContent='先安静 1 秒';[...$('strs').children].forEach(b=>b.classList.remove('okk'));}
 $('nzb').onclick=()=>tuReset();
-$('tune').onclick=async()=>{if(tuOn){tuOn=false;$('tune').setAttribute('aria-pressed','false');$('tuner').hidden=true;if(!recOn&&!earOn){rs?.getTracks().forEach(t=>t.stop());rs=null;an=an0=null;$('rdev').hidden=$('lev').hidden=true;}return;}
+$('tune').onclick=async()=>{if(tuOn){tuOn=false;$('tune').setAttribute('aria-pressed','false');$('tuner').hidden=true;if(!recOn&&!earOn){rs?.getTracks().forEach(t=>t.stop());rs=null;an=an0=null;$('rdev').hidden=$('lev').hidden=$('noThr').hidden=true;}return;}
  $('tune').disabled=true;if(playing)stop();stopSong();try{if(!rs||rs.getAudioTracks()[0].readyState!=='live')await openIn();$('earT').hidden=!earOn;tuOn=true;$('tune').setAttribute('aria-pressed','true');$('tuner').hidden=false;tuReset();tuLoop();}catch(e){rs=null;earErr(e);}$('tune').disabled=false;};
 // 杂音像不像电源嗡嗡声：看 50 或 60 赫兹及其倍数占多少
 function humOf(){const n=an0.frequencyBinCount,f=new Float32Array(n),w=rc.sampleRate/an0.fftSize;an0.getFloatFrequencyData(f);const p=k=>Math.pow(10,f[k]/10);let all=0;for(let k=Math.ceil(30/w);k*w<8000;k++)all+=p(k);let best=[0,0];for(const h of[50,60]){let s=0;for(let m=1;m<=8;m++){const c=Math.round(h*m/w);for(let k=c-2;k<=c+2;k++)s+=p(k);}if(s/all>best[0])best=[s/all,h];}return best;}
