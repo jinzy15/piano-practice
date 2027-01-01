@@ -339,7 +339,7 @@ function synthOn(p,v=80){
 }
 function synthOff(p){const v=voices.get(p);if(!v)return;voices.delete(p);const t=ac.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,v.s?.14:.07);v.o.stop(t+.9)}
 function click(hi){if(!ac||ac.state!='running')return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hi?1760:1175;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.06);o.connect(g).connect(master);o.start(t);o.stop(t+.07)}
-const outPort=()=>cfg.out!='speaker'&&midi?.outputs.get(cfg.out);
+const outPort=()=>{const o=cfg.out!='speaker'&&midi?.outputs.get(cfg.out);return o&&!isAmp(o)?o:null};
 const autoSounding=new Map;
 function autoOn(n){const o=outPort(),v=Math.round((n.v??touch(n).v)*(gaming()?L.vol/60:1));if(gaming()&&!L.vol)return;const vv=Math.max(1,Math.min(127,v));o?o.send([0x90,n.p,vv]):synthOn(n.p,vv);autoSounding.set(n.p,{n,o})}
 function autoOff(p){const x=autoSounding.get(p);if(!x)return;autoSounding.delete(p);x.o?x.o.send([0x80,p,0]):synthOff(p)}
@@ -669,7 +669,9 @@ $('logCopy').onclick=async e=>{const t=logText(),b=e.target;try{await navigator.
 function release(p,src){held.delete(p);if(src!='midi'||cfg.monitor)synthOff(p)}
 
 let midi=null,midiMsg='';
-const inputs=()=>midi?[...midi.inputs.values()].filter(i=>i.state=='connected'):[];
+/* 雅马哈 THR 吉他音箱接上 USB 也会冒出一个 MIDI 口，它不是琴 */
+const isAmp=d=>/THR/i.test(d.name||''),amps=()=>midi?[...midi.inputs.values()].filter(i=>i.state=='connected'&&isAmp(i)):[];
+const inputs=()=>midi?[...midi.inputs.values()].filter(i=>i.state=='connected'&&!isAmp(i)):[];
 async function connectMidi(){
   if(!navigator.requestMIDIAccess){midiMsg='这个浏览器不支持 Web MIDI。请用 Mac 上的 Chrome 打开。';return midiUi()}
   const pol=document.featurePolicy||document.permissionsPolicy;
@@ -679,11 +681,11 @@ async function connectMidi(){
   catch(e){midi=null;midiMsg=(e.name=='NotAllowedError'||e.name=='SecurityError')?'没有拿到 MIDI 权限。点 Chrome 地址栏左侧的图标，把“MIDI 设备”改成允许，再点连接。如果你是在网页预览里打开的，请改用下载到本机的 HTML 文件。':'系统的 MIDI 服务没有启动成功（'+e.message+'）。重启 Chrome 再试一次。'}
   midiUi();
 }
-let had=0;
-function plug(){const n=inputs().length;if(n>had)toast('钢琴已连接：'+inputs().at(-1).name);else if(n<had){toast('钢琴断开了，插回去会自动连上');if(playing){pause();if(L.on)panel()}}had=n}
+let had=0,hadAmp=0;
+function plug(){const n=inputs().length,a=amps().length;if(a>hadAmp&&!n)toast('接上的是吉他音箱，不是钢琴。想弹吉他，点上面的“玩吉他”。');hadAmp=a;if(n>had)toast('钢琴已连接：'+inputs().at(-1).name);else if(n<had){toast('钢琴断开了，插回去会自动连上');if(playing){pause();if(L.on)panel()}}had=n}
 function hookMidi(){
-  for(const i of midi.inputs.values())i.onmidimessage=e=>{
-    if(cfg.inp!='all'&&cfg.inp!=i.id)return;
+  for(const i of midi.inputs.values())i.onmidimessage=isAmp(i)?null:e=>{
+    if(cfg.inp!='all'&&cfg.inp!=i.id&&inputs().some(x=>x.id==cfg.inp))return;
     const [s,p,v]=e.data,c=s&0xf0;if(s>=0xf0)return;
     if(c==0x90&&v){press(p+(cal&&!cal.done?0:SHIFT),v,'midi',`${i.name}${s&15?' 声道 '+((s&15)+1):''}`);$('midiLast')&&($('midiLast').textContent=`收到琴键：${nameOf(p+SHIFT)}，力度 ${v}`)}
     else if(c==0x80||c==0x90)release(p+SHIFT,'midi')};
@@ -693,7 +695,7 @@ function midiUi(){
   const ins=inputs(),b=$('midi');b.classList.toggle('on',!!ins.length);b.textContent=ins.length?(ins.length>1?`已连接 ${ins.length} 个设备`:ins[0].name):'连接钢琴';
   $('midiGo').hidden=!!midi;
   $('midiB').innerHTML=ins.length?`<p>已连接：${ins.map(i=>esc(i.name)).join('、')}</p><p id="midiLast">按一下琴键，这里会显示收到的音。</p><p>${cal?cal.done?cal.msg:cal.lo==null?'<b>请按琴上最左边的那个键。</b>':'<b>收到了。再按最右边的那个键。</b>':'弹对却总判错，或者显示的音低了几个八度，就检查一下音高。'}</p><div class="row"><button id="calGo">${cal?'重新检查':'检查琴的音高'}</button>${SHIFT?`<span class="soft">现在改正 ${SHIFT>0?'+':''}${SHIFT} 个半音</span><button id="calOff">取消改正</button>`:''}</div>`:
-   `${midiMsg?`<p>${esc(midiMsg)}</p>`:midi?'<p>已经拿到权限，但没有发现 MIDI 设备。插好琴后这里会自动更新。</p>':''}<p>1. 用 USB 线把 P-45 背后的 USB TO HOST 口接到 Mac，打开琴的电源。</p><p>2. 点“连接”，在 Chrome 的提示里选“允许”。</p><p>3. 如果一直找不到琴，安装 <a href="https://usa.yamaha.com/support/updates/usb-midi-driver-for-mac.html" target="_blank" rel="noopener">雅马哈 USB-MIDI 驱动</a>，再重新插线。</p><p class="soft">没接琴也能练：按电脑键盘上的 C D E F G A B 就弹对应的音，也可以点屏幕上的琴键。</p>`;
+   `${midiMsg?`<p>${esc(midiMsg)}</p>`:amps().length?`<p><b>接上的 ${esc(amps()[0].name)} 是吉他音箱，不是钢琴。</b>想弹吉他，<a href="guitar/">去吉他页玩</a>。钢琴还没连上，插好后这里会自动更新。</p>`:midi?'<p>已经拿到权限，但没有发现 MIDI 设备。插好琴后这里会自动更新。</p>':''}<p>1. 用 USB 线把 P-45 背后的 USB TO HOST 口接到 Mac，打开琴的电源。</p><p>2. 点“连接”，在 Chrome 的提示里选“允许”。</p><p>3. 如果一直找不到琴，安装 <a href="https://usa.yamaha.com/support/updates/usb-midi-driver-for-mac.html" target="_blank" rel="noopener">雅马哈 USB-MIDI 驱动</a>，再重新插线。</p><p class="soft">没接琴也能练：按电脑键盘上的 C D E F G A B 就弹对应的音，也可以点屏幕上的琴键。</p>`;
 }
 const LOW='KeyZ KeyS KeyX KeyD KeyC KeyV KeyG KeyB KeyH KeyN KeyJ KeyM'.split(' '),
       HIGH='KeyQ Digit2 KeyW Digit3 KeyE KeyR Digit5 KeyT Digit6 KeyY Digit7 KeyU KeyI Digit9 KeyO Digit0 KeyP BracketLeft Equal BracketRight'.split(' ');
@@ -879,7 +881,7 @@ if(!navigator.requestMIDIAccess){$('ban').hidden=false;$('banX').onclick=()=>$('
   $('banCopy').onclick=e=>navigator.clipboard?.writeText(location.href).then(()=>e.target.textContent='已复制',()=>e.target.textContent=location.href)}
 $('setBtn').onclick=()=>{pause();
   const chk=(k,t)=>`<label for="s_${k}">${t}</label><input type="checkbox" id="s_${k}"${cfg[k]?' checked':''}>`,sel=(k,t,o)=>`<label for="s_${k}">${t}</label><select id="s_${k}">${o.map(([v,n])=>`<option value="${esc(v)}"${cfg[k]==v?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
-  const outs=midi?[...midi.outputs.values()].filter(o=>o.state=='connected').map(o=>[o.id,'钢琴：'+o.name]):[];
+  const outs=midi?[...midi.outputs.values()].filter(o=>o.state=='connected'&&!isAmp(o)).map(o=>[o.id,'钢琴：'+o.name]):[];
   $('setB').innerHTML=chk('auto','只练一只手时，另一只手自动弹')+chk('metro','节拍器')+chk('count','跟速练习时先数一小节预备拍')+chk('names','音符和琴键上显示音名')+
    sel('kbd','用电脑键盘弹',[['name','按音名 C D E'],['piano','像琴键一样排']])+sel('range','屏幕键盘',[['all','完整 88 键'],['fit','放大到曲子的音域']])+sel('out','伴奏和示范的声音从哪里出',[['speaker','电脑'],...outs])+
    chk('monitor','弹琴时电脑也出声（琴自己会响，一般不用开）')+(inputs().length>1?sel('inp','使用哪个 MIDI 设备',[['all','全部'],...inputs().map(i=>[i.id,i.name])]):'');
@@ -1820,7 +1822,7 @@ const byeBox=()=>`<div class="say" id="bye"><b>${L.bye=='30'?'半小时了，可
 const volKey=()=>new Date().getHours()<9?'am':'day';
 let vols={am:40,day:100,...store.get('vols',{})};
 function applyVol(){const v=vols[volKey()]/100;if(master)master.gain.value=.5*v**1.5;vo.volume=v}
-const pianoOut=()=>midi?[...midi.outputs.values()].find(o=>o.state=='connected'):null;
+const pianoOut=()=>midi?[...midi.outputs.values()].find(o=>o.state=='connected'&&!isAmp(o)):null;
 function footer(){const k=volKey(),o=pianoOut(),on=cfg.out!='speaker';return `<div class="foot"><div class="spd"><label for="Lmv">电脑音量</label><input id="Lmv" type="range" min="0" max="100" step="5" value="${vols[k]}"><output>${vols[k]}%</output></div>
   <details id="quiet"${L.qo?' open':''}><summary>怕吵到别人</summary><p>琴声：把耳机插进 P-45 的耳机孔，琴的喇叭会自动关掉。孔是 6.35 毫米的大孔，普通耳机要加一个转接头。</p><p>电脑放的伴奏、示范和讲解：从 Mac 出来，琴上的耳机默认听不到。可以把上面的音量调小${k=='am'?'，9 点前已经自动调轻了':''}。</p>${o?`<p>也可以让伴奏和示范从琴里出，这样一副耳机都能听到。讲解人声只能从 Mac 出，不想听可以在“听老师讲”里关掉。</p><div class="btns"><button data-out="${on?'speaker':esc(o.id)}" aria-pressed="${on}">伴奏和示范从琴里出</button></div>`:'<p>接上琴以后，这里可以让伴奏和示范改从琴里出，这样一副耳机都能听到。</p>'}</details>
   <div class="btns">${L.jam?'':'<button data-jam="go">玩一分钟合奏</button>'}<button data-bye="1">今天就到这里</button></div></div>`}
