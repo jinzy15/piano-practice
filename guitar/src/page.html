@@ -15,7 +15,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 #song{display:flex;gap:4px}#song div{flex:1;min-width:0;border-radius:6px;background:var(--bg);border:1px solid var(--line);padding:6px 8px;font-size:14px;position:relative;overflow:hidden}#song i{position:absolute;inset:0 auto 0 0;width:0;background:var(--go);opacity:.28}#song .cur{border-color:var(--go);color:var(--go);font-weight:700}
 #now{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap}#chord{font-size:46px;font-weight:700;line-height:1.2;min-width:150px}#count{font-variant-numeric:tabular-nums}
 svg{display:block;width:100%;height:auto}svg text{fill:var(--ink);text-anchor:middle;font-size:14px}.ln{stroke:var(--line)}.bar{stroke:var(--dim)}.st{stroke:var(--dim);stroke-width:1.6}.bgd{fill:var(--card)}
-svg .fg{fill:var(--cool);font-size:12px}svg .cn{fill:var(--go);font-size:16px;font-weight:700}svg .good text{fill:var(--ok)!important;font-weight:700}.nt.me circle{stroke:var(--ok);stroke-width:5}#heard b{color:var(--ok)}svg .hit text{fill:var(--go);font-weight:700}#cur{stroke:var(--go);stroke-width:2.5}
+svg .fg{fill:var(--cool);font-size:12px}svg .cn{fill:var(--go);font-size:16px;font-weight:700}svg .good text{fill:var(--ok)!important;font-weight:700}.nt.me circle{stroke:var(--ok);stroke-width:5}canvas{display:block;width:100%;height:110px;background:var(--bg);border-radius:8px;margin:10px 0 4px}#strs .okk{border-color:var(--ok);color:var(--ok)}#dial{position:relative;height:44px;margin-top:14px;border-radius:8px;background:linear-gradient(90deg,transparent 45%,rgba(125,220,154,.35) 45%,rgba(125,220,154,.35) 55%,transparent 55%),var(--bg);border:1px solid var(--line)}#ndl{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--go);border-radius:2px}#ndl.okk{background:var(--ok)}#heard b{color:var(--ok)}svg .hit text{fill:var(--go);font-weight:700}#cur{stroke:var(--go);stroke-width:2.5}
 .nt circle{fill:none;stroke:var(--line)}.nt text{fill:var(--dim)}.nt.s circle{stroke:var(--dim)}.nt.s text{fill:var(--ink)}.nt.c circle{fill:var(--go);stroke:var(--go)}.nt.c text{fill:var(--on);font-weight:700}.nt.k circle{stroke:var(--cool);stroke-width:4}
 #lamp{display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--line)}#lamp.on{background:var(--go)}ul{padding-left:20px;margin:6px 0}li{margin:5px 0}a{color:var(--cool)}summary{cursor:pointer;font-weight:600}
 </style></head><body><main>
@@ -26,9 +26,15 @@ svg .fg{fill:var(--cool);font-size:12px}svg .cn{fill:var(--go);font-size:16px;fo
 <label>速度 <input type="range" id="bpm"><span id="bpmv" style="min-width:3ch"></span></label>
 <label>示范 <select id="demo"><option value="on">每遍都弹</option><option value="turn">它弹一遍，我弹一遍</option><option value="off">不弹，我来</option></select></label>
 <label><input type="checkbox" id="pD" checked>鼓</label><label><input type="checkbox" id="pB" checked>贝斯</label><label><input type="checkbox" id="pG" checked>伴奏和弦</label></div>
-<div class="row"><button id="ear" aria-pressed="false">听我弹</button><select id="rdev" aria-label="吉他输入" hidden></select>
+<div class="row"><button id="tune" aria-pressed="false" aria-controls="tuner">调音 / 检查声音</button><button id="ear" aria-pressed="false">听我弹</button><select id="rdev" aria-label="吉他输入" hidden></select>
 <div id="lev" hidden style="height:8px;width:90px;background:var(--line);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:0;background:var(--go)"></i></div>
 <label id="waitL" hidden><input type="checkbox" id="wait">等我弹对再走</label><span id="heard" role="status"></span></div><p id="earT" class="dim" hidden></p>
+<section class="card" id="tuner" hidden><p id="tin" role="status" style="font-size:18px;font-weight:600"></p>
+<canvas id="wave" width="1000" height="110" role="img" aria-label="实时波形"></canvas><p class="dim" style="margin-top:0">上面是电脑此刻收到的声音。拨弦时它会跳，就说明声音进来了。</p>
+<div class="row" id="strs" role="group" aria-label="选一根弦"></div>
+<div id="dial"><i id="ndl" hidden></i></div><div class="row" style="justify-content:space-between;margin-top:4px"><span class="dim">偏低</span><b id="tres" role="status" style="font-size:22px">拨一根弦</b><span class="dim">偏高</span></div>
+<div class="row"><span id="nz"></span><button id="nzb">重新测杂音</button></div>
+<details><summary>杂音大怎么办</summary><ul><li><b>先找来源：</b>把琴上的音量旋钮关到 0。杂音没了，是琴或拾音器收进来的；还在，就拔掉琴上的线再听，来判断是线还是音箱、电脑这边。</li><li><b>琴收进来的：</b>离电脑、充电器和显示器远一点，换个方向坐；手碰到琴弦时会变小也属于这一类。</li><li><b>音色带来的：</b>把 GAIN 调小，先用 CLEAN。THR Remote 里有噪声门，可以打开。</li><li><b>只在插着电源时有：</b>让 MacBook 拔掉充电器用电池试一下。</li></ul></details></section>
 <section class="card"><div id="song" hidden></div><div id="now"><span id="chord"></span><span id="next" class="dim"></span><span id="count" class="dim"></span><span id="turn" role="status"></span></div>
 <div id="view"></div><p id="tip"></p>
 <label id="hintL" hidden>显示 <select id="hint"><option value="both">两种都看</option><option value="scale">只看五声音阶</option><option value="chord">只看和弦音</option></select></label></section>
@@ -98,7 +104,7 @@ const timeOf=b=>t0+(b-b0)*60/bpm,beatAt=t=>b0+(t-t0)*bpm/60;
 function tick(){const h=ctx.currentTime+.15;for(;;){if(ptr>=evs.length){const L=barsPerSec()*4;if(timeOf(base+L)>h)break;base+=L;loop++;evs=build(loop);ptr=0;q.push([base,loop]);continue;}
   const t=timeOf(base+evs[ptr][0]);if(t>h)break;fire(evs[ptr],Math.max(t,ctx.currentTime),loop);ptr++;}}
 function kill(){const n=ctx.currentTime;live.forEach(r=>{try{r.a.gain.cancelScheduledValues(n);r.a.gain.setTargetAtTime(0,n,.02);r.s.stop(n+.12);}catch(e){}});live=[];}
-async function start(){stopSong();used=new Set();streak=0;pass=-1;early=false;if(waitOn()){gen++;playing=waiting=true;wi=0;wPrev=ear?ear.id:-1;clearLit();$('play').textContent='停止';$('count').textContent='按谱弹，弹对就往前走';cursor(swing(TX.ks[0]));return;}waiting=false;const my=++gen;$('play').disabled=true;if(!ctx){$('play').textContent='载入音色…';await init();}await ctx.resume();$('play').disabled=false;if(my!==gen)return;
+async function start(){stopSong();if(tuOn)$('tune').click();used=new Set();streak=0;pass=-1;early=false;if(waitOn()){gen++;playing=waiting=true;wi=0;wPrev=ear?ear.id:-1;clearLit();$('play').textContent='停止';$('count').textContent='按谱弹，弹对就往前走';cursor(swing(TX.ks[0]));return;}waiting=false;const my=++gen;$('play').disabled=true;if(!ctx){$('play').textContent='载入音色…';await init();}await ctx.resume();$('play').disabled=false;if(my!==gen)return;
  playing=true;$('play').textContent='停止';loop=0;base=0;ptr=0;evs=build(0);q=[[0,0]];t0=ctx.currentTime+.15;b0=-4;for(let i=0;i<4;i++)voiceAt(B.d_stick,1,timeOf(i-4),.7,0,bus.drum);timer=setInterval(tick,25);tick();cancelAnimationFrame(raf);frame();}
 function stop(){gen++;playing=waiting=false;clearInterval(timer);if(ctx)kill();cancelAnimationFrame(raf);$('play').textContent='开始';$('play').disabled=false;draw(0,true);info(0,0);$('count').textContent='';$('turn').textContent='';$('lamp').className='';streak=0;}
 // ---- 谱面 ----
@@ -166,13 +172,13 @@ function loopTxt(){$('lp').textContent=la===null?'没有循环':lz===null?'从 '
 $('lset').onclick=()=>{const t=au.currentTime;if(la===null)la=t;else if(lz===null){if(t>la+.5)lz=t;else la=t;}else la=lz=null;loopTxt();};
 $('tail').onclick=()=>{la=lz=null;loopTxt();au.currentTime=Math.max(0,au.duration-45);au.play();};
 // ---- 录音：不压缩，关掉浏览器的降噪、回声消除和自动增益 ----
-let rc=null,an=null,abuf=null,rs=null,rn=null,chunks=[],frames=0,recOn=false,rurl,busyR=false;
+let rc=null,an=null,an0=null,abuf=null,rs=null,rn=null,chunks=[],frames=0,recOn=false,rurl,busyR=false;
 async function openIn(id,auto=true){rs?.getTracks().forEach(t=>t.stop());rs=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2}}});
  const tr=rs.getAudioTracks()[0];tr.onended=()=>{if(recOn)endRec();$('rt').textContent='声音输入断开了，请检查连接。';};
  if(!rc)rc=new AudioContext();
  await rc.resume();rn?.disconnect();rn=rc.createScriptProcessor(4096,2,2);rn.onaudioprocess=e=>{const c=[0,1].map(k=>e.inputBuffer.getChannelData(k).slice());let m=0;for(const v of c[0])m=Math.max(m,Math.abs(v));$('lev').firstElementChild.style.width=Math.min(100,Math.max(0,100+20*Math.log10(m+1e-5)*1.6))+'%';
   if(recOn){chunks.push(c);frames+=c[0].length;$('rt').textContent='正在录 '+mmss(frames/rc.sampleRate);if(frames>rc.sampleRate*600)endRec();}};
- const so=rc.createMediaStreamSource(rs);an=rc.createAnalyser();an.fftSize=16384;abuf=new Float32Array(16384);so.connect(an);so.connect(rn);rn.connect(rc.destination);
+ const so=rc.createMediaStreamSource(rs);an=rc.createAnalyser();an.fftSize=16384;abuf=new Float32Array(16384);an0=rc.createAnalyser();an0.fftSize=16384;an0.smoothingTimeConstant=.5;so.connect(an0);const hp=rc.createBiquadFilter();hp.type='highpass';hp.frequency.value=65;so.connect(hp);hp.connect(an);so.connect(rn);rn.connect(rc.destination);
  const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'),cur=tr.getSettings().deviceId;$('rdev').replaceChildren(...ds.map(d=>{const o=new Option(d.label||'输入',d.deviceId);o.selected=d.deviceId===cur;return o;}));$('rdev').hidden=false;$('lev').hidden=false;const th=ds.find(d=>/THR/i.test(d.label));if(auto&&!id&&th&&th.deviceId!==cur)return openIn(th.deviceId,false);hintIn();}
 function wav(){const n=Math.max(...chunks.map(c=>c.length)),b=new DataView(new ArrayBuffer(44+frames*n*3)),sr=rc.sampleRate,w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
  w(0,'RIFF');b.setUint32(4,36+frames*n*3,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,n,true);b.setUint32(24,sr,true);b.setUint32(28,sr*n*3,true);b.setUint16(32,n*3,true);b.setUint16(34,24,true);w(36,'data');b.setUint32(40,frames*n*3,true);
@@ -180,7 +186,7 @@ function wav(){const n=Math.max(...chunks.map(c=>c.length)),b=new DataView(new A
 function endRec(){recOn=false;$('rec').textContent='重新录一段';$('rdev').disabled=false;if(!frames){$('rt').textContent='没有录到声音，再试一次。';return;}if(rurl)URL.revokeObjectURL(rurl);rurl=URL.createObjectURL(wav());$('ra').src=rurl;$('dl').href=rurl;$('dl').download='my-guitar.wav';$('take').hidden=false;$('rt').textContent='录了 '+mmss(frames/rc.sampleRate);chunks=[];}
 function recErr(e,at='rt'){$(at).textContent=e.name==='NotAllowedError'?'没有拿到麦克风权限。请在 Chrome 地址栏左侧允许麦克风，并在“系统设置 → 隐私与安全性 → 麦克风”里打开 Chrome。':'打不开声音输入（'+(e.name||'不支持')+'）。请检查连接后再试。';}
 $('rec').onclick=async()=>{if(busyR)return;if(recOn)return endRec();busyR=true;try{if(!rs||rs.getAudioTracks()[0].readyState!=='live')await openIn();$('ra').pause();chunks=[];frames=0;recOn=true;$('rdev').disabled=true;$('rec').textContent='停止录音';}catch(e){rs=null;recErr(e);}busyR=false;};
-$('rdev').onchange=async()=>{try{await openIn($('rdev').value);calib();}catch(e){earErr(e);}};
+$('rdev').onchange=async()=>{try{await openIn($('rdev').value);if(earOn)calib();if(tuOn)tuReset();}catch(e){earErr(e);}};
 $('rl').onchange=()=>$('ra').loop=$('rl').checked;
 // ---- 听我弹 ----
 let ear=null,earOn=false,noise=null,nT=0,used=new Set(),lit=new Set(),streak=0,wi=0,wPrev=-1,meT;
@@ -190,7 +196,7 @@ function earErr(e){$('earT').hidden=false;recErr(e,'earT');}
 function hintIn(){if(!earOn)return;const t=$('rdev').selectedOptions[0]?.text||'';$('earT').hidden=false;$('earT').textContent=/THR/i.test(t)?'听的是 THR10II 直接送来的声音。弹对的音会变绿，没弹对不扣分。':'正在用麦克风听。请戴耳机听伴奏，不然伴奏也会被当成你弹的；或者勾上“等我弹对再走”，那时没有伴奏。';}
 const waitOn=()=>earOn&&$('wait').checked&&!!TX&&mode!=='song';
 function waitUI(){$('waitL').hidden=!earOn||mode==='song'||!S().modes[mode]?.t;}
-$('ear').onclick=async()=>{if(earOn){earOn=false;ear=noise=null;$('ear').setAttribute('aria-pressed','false');$('heard').textContent='';$('earT').hidden=true;waitUI();if(playing)stop();$('demo').value='on';if(!recOn){rs?.getTracks().forEach(t=>t.stop());rs=null;an=null;$('rdev').hidden=$('lev').hidden=true;}return;}
+$('ear').onclick=async()=>{if(earOn){earOn=false;ear=noise=null;$('ear').setAttribute('aria-pressed','false');$('heard').textContent='';$('earT').hidden=true;waitUI();if(playing)stop();$('demo').value='on';if(!recOn&&!tuOn){rs?.getTracks().forEach(t=>t.stop());rs=null;an=null;$('rdev').hidden=$('lev').hidden=true;}return;}
  $('ear').disabled=true;try{if(playing)stop();if(!rs||rs.getAudioTracks()[0].readyState!=='live')await openIn();earOn=true;$('ear').setAttribute('aria-pressed','true');$('demo').value='off';hintIn();waitUI();calib();listen();}catch(e){rs=null;earErr(e);}$('ear').disabled=false;};
 $('wait').onchange=()=>{if(playing)stop();};
 function listen(){if(!earOn)return;requestAnimationFrame(listen);if(!an)return;an.getFloatTimeDomainData(abuf);const t=nowS();
@@ -214,5 +220,29 @@ function clearLit(){lit.forEach(i=>$('h'+i)?.classList.remove('good'));lit=new S
 function cursor(x){const[cx,cy]=TX.X(x),c=$('cur');c.setAttribute('visibility','visible');for(const[a,v]of[['x1',cx],['x2',cx],['y1',cy-10],['y2',cy+90]])c.setAttribute(a,v);}
 // 跟乐队时：一遍过去就重新开始亮；漏掉的音只让连击归零，不标红
 function follow(x,p){if(p!==pass){pass=p;passed=-1;clearLit();}if(!earOn)return;TX.ks.forEach((k,i)=>{if(i>passed&&(x-swing(k)-(TX.g[k][0][5]?TX.g[k][0][3]:0))*60/bpm>.45){passed=i;if(!lit.has(i))streak=0;}});}
+// ---- 调音器：也用来确认声音进来了 ----
+const STR6=[[40,'6 弦 E'],[45,'5 弦 A'],[50,'4 弦 D'],[55,'3 弦 G'],[59,'2 弦 B'],[64,'1 弦 E']];
+let tuOn=false,tuN=null,tuT=0,tuF=.002,tuLock=-1,tuC=[],tuSeen=0,tuHeard=false,tuLast=0,tuPoll=0,w0=null,tuZero=true;
+$('strs').replaceChildren(...STR6.map(([m,n],i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed','false');b.onclick=()=>{tuLock=tuLock===i?-1:i;tuC=[];[...$('strs').children].forEach((x,k)=>x.setAttribute('aria-pressed',k===tuLock));};return b;}));
+const db=v=>20*Math.log10(v+1e-9);
+function tuReset(){tuN=[];tuT=nowS()+1.5;tuC=[];tuHeard=false;tuZero=true;tuSeen=nowS();$('ndl').hidden=true;$('nz').textContent='先别弹，正在听杂音…';$('tres').textContent='先安静 1 秒';[...$('strs').children].forEach(b=>b.classList.remove('okk'));}
+$('nzb').onclick=()=>tuReset();
+$('tune').onclick=async()=>{if(tuOn){tuOn=false;$('tune').setAttribute('aria-pressed','false');$('tuner').hidden=true;if(!recOn&&!earOn){rs?.getTracks().forEach(t=>t.stop());rs=null;an=an0=null;$('rdev').hidden=$('lev').hidden=true;}return;}
+ $('tune').disabled=true;if(playing)stop();stopSong();try{if(!rs||rs.getAudioTracks()[0].readyState!=='live')await openIn();$('earT').hidden=!earOn;tuOn=true;$('tune').setAttribute('aria-pressed','true');$('tuner').hidden=false;tuReset();tuLoop();}catch(e){rs=null;earErr(e);}$('tune').disabled=false;};
+// 杂音像不像电源嗡嗡声：看 50 或 60 赫兹及其倍数占多少
+function humOf(){const n=an0.frequencyBinCount,f=new Float32Array(n),w=rc.sampleRate/an0.fftSize;an0.getFloatFrequencyData(f);const p=k=>Math.pow(10,f[k]/10);let all=0;for(let k=Math.ceil(30/w);k*w<8000;k++)all+=p(k);let best=[0,0];for(const h of[50,60]){let s=0;for(let m=1;m<=8;m++){const c=Math.round(h*m/w);for(let k=c-2;k<=c+2;k++)s+=p(k);}if(s/all>best[0])best=[s/all,h];}return best;}
+function tuLoop(){if(!tuOn)return;requestAnimationFrame(tuLoop);if(!an0)return;if(!w0)w0=new Float32Array(16384);an0.getFloatTimeDomainData(w0);const t=nowS(),l=rms(w0,16384-2048,16384);if(l>1e-6)tuZero=false;
+ const c=$('wave'),g=c.getContext('2d');g.clearRect(0,0,1000,110);g.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue(l>tuF&&!tuN?'--ok':'--dim');g.lineWidth=2;g.beginPath();for(let x=0;x<1000;x++){const v=w0[16384-4000+x*4],y=55-52*Math.tanh(v*6);x?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();
+ const dev=$('rdev').selectedOptions[0]?.text||'默认输入';
+ if(tuN){tuN.push(l);$('tin').textContent='输入：'+dev;if(t<tuT)return;tuN.sort((a,b)=>a-b);const q=tuN[Math.floor(tuN.length*.5)];tuF=Math.max(.0008,tuN[Math.floor(tuN.length*.8)]*2.5);tuN=null;tuSeen=t;const d=db(q),[h,hz]=humOf();
+  $('nz').textContent=tuZero?'电脑收到的是完全静音，连杂音都没有。':'安静时的杂音：'+(d<-62?'很小':d<-48?'有一点':'明显')+'（'+Math.round(d)+' 分贝）'+(d>=-62?h>.5?'，像 '+hz+' 赫兹的电源嗡嗡声':'，像沙沙声':'');$('tres').textContent='拨一根弦';return;}
+ if(l>tuF){tuHeard=true;tuSeen=t;}
+ $('tin').textContent=tuHeard?'✓ 声音进来了：'+dev:t-tuSeen>6?(tuZero?dev+' 没有送来任何声音。看看 USB 线、音箱电源，以及音箱自己的调音器有没有开着（开着会静音）。':'只听到杂音，没听到琴声。看看琴的音量旋钮和琴线。'):'正在听 '+dev+'，拨一根弦';
+ if(t-tuPoll<.06)return;tuPoll=t;
+ if(l>tuF){an.getFloatTimeDomainData(abuf);const y=yin(abuf,rc.sampleRate,.12);if(y&&y.clear>.75){const p=y.midi+y.cents/100;let i=tuLock;if(i<0){let b=9;STR6.forEach(([m],k)=>{const e=Math.abs(p-m);if(e<b){b=e;i=k;}});if(b>2.6)return;}
+   let e=(p-STR6[i][0])*100;if(Math.abs(e)>900)e-=1200*Math.round(e/1200);if(tuC.i!==i||tuC.length&&Math.abs(tuC.at(-1)-e)>60){tuC=[];tuC.i=i;}tuC.push(e);if(tuC.length>7)tuC.shift();if(tuC.length<3)return;
+   const m=[...tuC].sort((a,b)=>a-b)[tuC.length>>1],ok=Math.abs(m)<=5,n=$('ndl');tuLast=t;n.hidden=false;n.className=ok?'okk':'';n.style.left=Math.max(1,Math.min(99,50+m))+'%';const a=Math.round(Math.abs(m));
+   $('tres').textContent=STR6[i][1]+'：'+(ok?'准了':(m<0?'偏低 ':'偏高 ')+a+(m<0?'，拧紧一点':'，放松一点'));$('tres').style.color=ok?'var(--ok)':'';if(ok&&tuC.length>=6)$('strs').children[i].classList.add('okk');else if(a>12)$('strs').children[i].classList.remove('okk');}}
+ else if(t-tuLast>2.5&&!$('ndl').hidden){$('ndl').hidden=true;$('tres').textContent='拨一根弦';$('tres').style.color='';tuC=[];}}
 setStyle('cold');
 </script></body></html>

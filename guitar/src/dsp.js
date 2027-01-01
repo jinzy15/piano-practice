@@ -5,8 +5,8 @@ const noteName=m=>pcName(m)+(Math.floor(m/12)-1);
 const hz=m=>440*Math.pow(2,(m-69)/12);
 function rms(x,a,b){let s=0;for(let i=a;i<b;i++)s+=x[i]*x[i];return Math.sqrt(s/(b-a));}
 // 单音：YIN。x 为最近的声音，只看末尾一小段
-function yin(x,sr){
-  const W=Math.round(sr*0.042),T=Math.ceil(sr/75),o=x.length-W-T;if(o<0)return null;
+function yin(x,sr,win=0.042){
+  const W=Math.round(sr*win),T=Math.ceil(sr/75),o=x.length-W-T;if(o<0)return null;
   const d=new Float32Array(T+1);let sum=0;d[0]=1;
   for(let t=1;t<=T;t++){let s=0;for(let i=o;i<o+W;i++){const k=x[i]-x[i+t];s+=k*k;}sum+=s;d[t]=sum>0?s*t/sum:1;}
   const lo=Math.floor(sr/1400);let best=-1;
