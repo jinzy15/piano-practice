@@ -78,7 +78,7 @@ body.simple #stage{margin-top:12px}body.simple #play{min-width:150px;font-size:2
 #lesson{display:none}
 body.learn #lesson{display:flex;flex-direction:column;flex:1;min-height:0}
 body.learn :is(.bar,#strip,#hud,#more,#setBtn,#song i){display:none}
-body.learn #stage{flex:0 0 112px;min-height:0}body.learn.fall #stage{flex:0 0 54%}
+body.learn #stage{flex:0 0 112px;min-height:0}body.learn.fall #stage{flex:0 0 40%;margin-top:0}body.fall :is(header,.plan){display:none}body.fall .les{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}body.fall #panel{order:-1;display:flex;align-items:center;gap:8px 14px;padding:5px 14px;overflow:hidden}body.fall #panel>*{margin:0}body.fall #panel :is(h3,.kk,p,details){display:none}body.fall #panel .say{padding:0;background:none}body.fall #panel .btns{margin:0;flex-wrap:nowrap}body.fall #panel button{min-height:40px}body.fall #panel .go{font-size:16px;min-width:96px}body.fall #score{overflow:hidden}
 #toast{position:fixed;z-index:8}
 .plan{display:flex;gap:6px;padding:8px 16px;flex-wrap:wrap;align-items:center}
 .plan select{margin-right:6px}
@@ -105,7 +105,7 @@ body.learn #stage{flex:0 0 112px;min-height:0}body.learn.fall #stage{flex:0 0 54
 #panel .kk{font-size:14px;margin:0 0 8px;color:#75434c}#panel details details{border:0;margin:0;padding:0 0 0 4px}.kk span{display:block}.kk b{color:#b3152f}
 .nt.pick{cursor:pointer}.nt.df{fill:#0a7a50}.nt.df .st{stroke:#0a7a50}.nt.df.on{fill:#d3122f}
 #panel a{color:#1668a8}.say{background:#fffaf2;border-radius:8px;padding:12px 14px;margin:10px 0;font-size:18px;line-height:1.55}.say b{font-size:19px}
-.fgt{color:#8a2740}.foot{margin-top:18px;padding-top:8px;border-top:1px solid #c9a69c}#dAsk{width:min(620px,94vw)}#askB .me{margin:12px 0 4px;font-weight:700}#askB .ai{white-space:pre-wrap;line-height:1.7;margin:0 0 8px}#askLog{max-height:46vh;overflow:auto}#askB textarea,#askB input[type=password]{width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:8px;border:1px solid #8a5a66;background:#fffaf2;color:#23090f}#askB .row{margin:10px 0;flex-wrap:wrap}#askB details{margin-top:12px}#askB label{display:block;margin:8px 0}#askB .err{color:#ffb4a8}#tell,.qz{min-height:1.6em;font-weight:600}
+.gtr{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #5c2230;border-radius:8px;color:inherit;text-decoration:none;background:#35101a}.fgt{color:#8a2740}.foot{margin-top:18px;padding-top:8px;border-top:1px solid #c9a69c}#dAsk{width:min(620px,94vw)}#askB .me{margin:12px 0 4px;font-weight:700}#askB .ai{white-space:pre-wrap;line-height:1.7;margin:0 0 8px}#askLog{max-height:46vh;overflow:auto}#askB textarea,#askB input[type=password]{width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:8px;border:1px solid #8a5a66;background:#fffaf2;color:#23090f}#askB .row{margin:10px 0;flex-wrap:wrap}#askB details{margin-top:12px}#askB label{display:block;margin:8px 0}#askB .err{color:#ffb4a8}#tell,.qz{min-height:1.6em;font-weight:600}
 .alb{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.les .alb button{padding:6px 10px;text-align:center}.alb svg{display:block;margin:0 auto}.alb b,.alb small{display:block}.alb button:disabled{opacity:.35}
 .at{margin:10px 0 6px;font-size:16px}.big1{height:100%;display:grid;place-items:center}.tag{margin:2px 0 -4px;font-weight:600;color:#75434c}
 .ideas{display:grid;gap:4px;margin:8px 0}
@@ -122,6 +122,7 @@ body.learn #stage{flex:0 0 112px;min-height:0}body.learn.fall #stage{flex:0 0 54
   <button id="song" title="换曲子"><b></b><span></span><i>换曲子</i></button>
   <div class="sp"></div>
   <button id="mode"></button>
+  <a class="gtr" href="guitar/">玩吉他</a>
   <button id="askBtn">问老师</button>
   <button id="logBtn">识别记录</button>
   <button id="midi">连接钢琴</button>
@@ -297,6 +298,15 @@ if(store.get('cfg',{}).simple==null)Object.assign(cfg,{song:'mary',hand:'R'});
 const saveCfg=()=>L.on||store.set('cfg',cfg);
 let imported=store.get('songs',[]),records=store.get('records',{});
 
+/* 键上跳出的评价。同一只手同时弹的和弦合成一个，取最低的一档；挨得近的，旧的往上让 */
+const fx=[];
+function popAt(x,g,now){const n=x.n,grp=n.t==null?[n]:pass.notes.filter(y=>y.n.h==n.h&&Math.abs(y.n.t-n.t)<.02).map(y=>y.n),id=n.t==null?'w'+n.p:n.t.toFixed(2)+n.h,o=fx.find(q=>q.id==id&&now-q.at<700);
+  if(o){if(GRS.indexOf(g)>GRS.indexOf(o.g))o.g=g;return}
+  const X=grp.reduce((a,m)=>a+(keys[m.p]?keys[m.p].x+keys[m.p].w/2:0),0)/grp.length;
+  for(const q of fx)if(Math.abs(q.x-X)<84)q.up+=27;fx.push({id,g,x:X,at:now,up:0})}
+function drawPops(now,top){const low=top<60;for(let i=fx.length;i--;){const q=fx[i],a=(now-q.at)/750;if(a>1){fx.splice(i,1);continue}
+  const sz=a<.12?16+50*a:22,y=(low?26:top-22)-(low?0:q.up+a*14),t=q.g;if(low&&q.up)continue;cx.globalAlpha=a<.55?1:(1-a)/.45;cx.textAlign='center';cx.font=`800 ${sz}px system-ui`;const w=cx.measureText(t).width,x=Math.max(w/2+8,Math.min(W-w/2-8,q.x));
+  cx.fillStyle='#1a060be0';rr(x-w/2-7,y-sz*.9,w+14,sz*1.25,7);cx.fillStyle=GR[t];cx.fillText(t,x,y);cx.globalAlpha=1}}
 /* ───────── 4. 声音：电脑合成音，或把伴奏送回钢琴 ───────── */
 let ac,master,wave;const voices=new Map;
 function audio(){
@@ -337,7 +347,7 @@ function silence(){for(const p of [...autoSounding.keys()])autoOff(p)}
 
 /* ───────── 5. 练习引擎（时间单位：拍） ───────── */
 const WIN=.2; // 跟速模式：前后各 0.2 秒内算弹准；练手放宽到 0.35 秒，再细分准、早、晚
-const win=()=>gaming()?.35:WIN,lag=()=>gaming()?L.off:0;let why='';
+const win=()=>gaming()?jw()[2]:WIN,lag=()=>gaming()?L.off:0;let why='',lastHit=null;
 let song,loop={on:false,a:0,b:0},startBar=0;
 let playing=false,demo=false,clock=0,last=0,pass=null,passNo=0,history=[],barStat={};
 const held=new Map,marks=[]; // held: 音高→'ok'|'bad'|'free'
@@ -355,6 +365,7 @@ function startPass(){
   for(const x of mineN){const s=steps.at(-1);
     if(s&&(x.n.t-s.t)*60/bpmAt(s.t)<.045)s.x.push(x);else steps.push({t:x.n.t,x:[x]})}
   pass={a,z,start,end,notes:mineN,steps,si:0,wrong:[],dt:[],auto:L.on&&L.step=='play'?inR:inR.filter(n=>!mine(n)&&(demo||cfg.auto)),ai:0,missI:0,bad:[],catchTo:-1,waiting:false};
+  if(L.on&&L.step=='learn'&&cfg.wait&&!demo)Object.assign(pass,{F:follower(steps,phStarts(steps)),keys:[],sh:FSH,seen:new Set,away:()=>false,lastAt:0,fin:0});
   const strict=!demo&&!cfg.wait;
   pass.count=strict&&cfg.count;
   clock=L.on&&cfg.wait?start:start-(L.byKey&&pass.count?3:0)-(pass.count?Math.max(2,song.bars[Math.min(a+(song.bars[a].no==0?1:0),z)].len):strict?2:1);
@@ -368,12 +379,15 @@ function play(){
   playing=true;last=performance.now();$('dRes').close();ui();
 }
 function pause(){if(playing){playing=false;silence();ui()}}
-function reset(keep){playing=false;silence();pass=null;marks.length=0;if(!keep){passNo=0;history=[];barStat={}}clock=song.bars[loop.on?loop.a:startBar].t-1;ui()}
+function reset(keep){playing=false;silence();pass=null;marks.length=0;fx.length=0;if(!keep){passNo=0;history=[];barStat={}}clock=song.bars[loop.on?loop.a:startBar].t-1;ui()}
 
 function tick(now){
   if(!playing)return;
   const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
-  let r=rate();const P=pass;if(clock<P.catchTo)r*=5;
+  let r=rate();const P=pass;
+  if(P.F){const N=P.steps.length,to=P.si>=N?P.end-.01:P.steps[P.si].t;clock+=(to-clock)*Math.min(1,dt*20);if(Math.abs(to-clock)<.03)clock=to;P.waiting=true;
+    if(P.fin&&now-P.fin>(L.dr?0:450)||P.si>=N-1&&P.lastAt&&now-P.lastAt>3000&&P.seen.has(N-1))finishPass();return}
+  if(clock<P.catchTo)r*=5;
   let next=clock+dt*r;
   if(!demo&&cfg.wait){
     while(P.si<P.steps.length&&P.steps[P.si].x.every(x=>x.hit))P.si++;
@@ -388,7 +402,7 @@ function tick(now){
     P.click++;
   }
   const strict=!demo&&!cfg.wait,w=strict?(win()+lag())*r:0;
-  if(strict)while(P.missI<P.notes.length&&P.notes[P.missI].n.t+w<clock){const x=P.notes[P.missI++];if(!x.hit){x.hit=2;if(L.on){P.combo=0;marks.push({p:x.n.p,r:'miss',lab:'漏',at:now});log({exp:nameOf(x.n.p),where:when(x.n.b,x.n.t),r:'漏'})}}}
+  if(strict)while(P.missI<P.notes.length&&P.notes[P.missI].n.t+w<clock){const x=P.notes[P.missI++];if(!x.hit){x.hit=2;x.g='Miss';popAt(x,'Miss',now);if(L.on){P.combo=0;log({exp:nameOf(x.n.p),where:when(x.n.b,x.n.t),r:'漏'})}}}
   if(clock>=P.end+Math.max(0,w)&&(demo||!cfg.wait||P.si>=P.steps.length))finishPass();
 }
 const AHEAD=3.01;
@@ -396,6 +410,76 @@ const AHEAD=3.01;
 function nextUp(P){const a={};for(let i=P.si;i<P.steps.length&&(i==P.si||P.steps[i].t<=P.steps[P.si].t+AHEAD);i++)for(const x of P.steps[i].x)if(!x.hit){const q=a[x.n.h]??=[];if(!q.length||q[0].n.t==x.n.t)q.push(x)}return Object.values(a).flat()}
 const nearest=(a,p)=>a.reduce((m,x)=>Math.abs(x.n.p-p)<Math.abs(m.n.p-p)?x:m);
 /* 选了双手，但只有一只手在弹：自动改成只查这只手 */
+/* ── 跟着你弹：乐谱跟随 ──
+   每弹一个音，就给“现在弹到谱上每一个位置”的可能性重新打分，取最说得通的一条路线。
+   弹错、多弹、漏弹都只扣一点分，接着往下弹就会自己对上；要跳到远处，得连着几个音都对得上才行。 */
+const FJ=4.2,FK=6;
+function follower(steps,starts=[0]){
+  const N=steps.length,S=steps.map(s=>s.x.map(x=>({p:x.n.p,h:x.n.h}))),st=new Set(starts);
+  let cell=Array.from({length:N},(_,j)=>null),n=0,best=null;
+  const key=(j,i)=>j*8+i;
+  const F={S,get best(){return best},press(p,at){
+    n++;const nc=Array(N).fill(null);let gb=null;for(const c of cell)if(c&&(!gb||c.v>gb.v))gb=c;
+    for(let j=0;j<N;j++){let m=null;const put=(v,o)=>{if(!m||v>m.v+1e-9)m={v,...o}};
+      const own=c=>S[j].findIndex((x,i)=>x.p==p&&!(c&&c.g.includes(key(j,i))));
+      if(!gb){const i=own(null);put((i<0?-1:1)-(j?Math.min(3,1.2+j*.03)-(st.has(j)?.8:0):0),{prev:null,hit:i<0?-1:key(j,i),jump:true})}
+      else{
+        for(let k=0;k<=FK&&j-k>=0;k++){const c=cell[j-k];if(!c)continue;
+          let tr=0;if(k){for(let q=j-k;q<j;q++){const un=S[q].filter((x,i)=>!c.g.includes(key(q,i))&&!(c.mute&&x.h==c.mute));
+            if(q==j-k)tr-=un.length==S[q].length&&!c.sub?.35*(un.length>0):un.length*.15;else tr-=un.length?(q>j-k+2?.85:.55):.04}}
+          const i=own(k?null:c);
+          if(i>=0){put(c.v+tr+1,{prev:c,hit:key(j,i)});continue}
+          if(k==0){
+            let late=-1;for(let q=j-1;q>=Math.max(0,j-5)&&late<0;q--){const e=S[q].findIndex((x,i)=>x.p==p&&!c.g.includes(key(q,i)));if(e>=0)late=key(q,e)}
+            if(late>=0){put(c.v+.7,{prev:c,hit:late});continue}
+            if(c.g.slice(-5).some(g=>S[g>>3][g&7].p==p)){put(c.v-.15,{prev:c,hit:-2});continue}
+            put(c.v-1,{prev:c,hit:-1})}
+          else if(k==1)put(c.v+tr-1.02,{prev:c,hit:-1,sub:true})}
+        const i=own(null);if(i>=0)put(gb.v-FJ-Math.min(1.5,Math.abs(j-gb.j)*.02)-(j>gb.j?.9:0)+(st.has(j)?.9:0)+1,{prev:gb,hit:key(j,i),jump:true})}
+      if(m){const c=m.prev;m.j=j;m.p=p;m.at=at;m.g=m.jump||!c?[]:c.g;if(m.hit>=0)m.g=[...m.g.slice(-15),m.hit];
+        m.mute=null;if(m.g.length>=6){const hs=new Set(m.g.slice(-10).map(g=>S[g>>3][g&7].h));if(hs.size==1)m.mute=hs.has('R')?'L':'R'}
+        nc[j]=m}}
+    let mx=null;for(const c of nc)if(c&&(!mx||c.v>mx.v))mx=c;
+    const top=mx.v;for(const c of nc)if(c)c.v-=top;cell=nc;
+    // 显示用的路线要稳：别的路线明显更好才换过去
+    const same=best&&nc.filter(c=>c&&c.prev==best).reduce((a,c)=>!a||c.v>a.v?c:a,null);best=same&&!same.jump&&same.v>-.7?same:mx;return best}};
+  return F}
+/* 沿着路线倒回去，得到每个音弹没弹到、哪里弹错、走过哪些地方 */
+function readPath(F){const a=[];for(let c=F.best;c;c=c.prev)a.push(c);a.reverse();const hit=new Map,wrong=[],seen=new Set;
+  a.forEach((c,i)=>{if(c.jump||!i)seen.add(c.j);else for(let q=c.prev.j;q<=c.j;q++)seen.add(q);
+    if(c.hit>=0){hit.set(c.hit,c);seen.add(c.hit>>3)}else if(c.hit==-1)wrong.push(c)});
+  return {nodes:a,hit,wrong,seen}}
+/* 把路线写回这一遍的记录里：弹到的、弹错的、漏掉的、现在到哪了 */
+let FSH=0; // 整体高低差了多少个半音（例如低一个八度弹），自动听出来
+const phStarts=st=>st.map((s,i)=>Math.abs(s.t%12)<.01||!i?i:-1).filter(i=>i>=0);
+function settle(P,now){const o=readPath(P.F),B=P.F.best,N=P.steps.length,nt=k=>P.steps[k>>3].x[k&7],near=new Set;
+  for(const x of P.notes){x.hit=0;x.g=undefined}
+  for(const [k,c] of o.hit){const x=nt(k);x.hit=1;x.at=c.at;for(const d of [-1,0,1])near.add(x.n.h+(x.n.b+d))}
+  P.seen=o.seen;P.away=x=>!near.has(x.n.h+x.n.b);
+  for(const q of P.steps)q.done=q.x.every(x=>x.hit)?Math.max(...q.x.map(x=>x.at)):undefined;
+  P.bad=o.wrong.map(c=>{let si=c.j;if(!c.sub&&P.steps[si].x.every(x=>x.hit)&&si<N-1)si++;const up=P.steps[si].x,e=nearest(up,c.p);return {p:c.p,si,e:e.n,exp:up.map(x=>x.n),next:P.steps.slice(si+1,si+3).flatMap(s=>s.x.map(x=>x.n.p))}});
+  P.wrong=P.bad.map(b=>b.e.b);for(const x of P.notes)if(x.hit)x.g=P.bad.some(b=>b.e==x.n)||P.told?.has(P.steps.findIndex(s=>s.x.includes(x)))?'Good':'Perfect';
+  for(const q of o.seen)if(q<B.j-3)for(const x of P.steps[q].x)if(!x.hit&&!P.away(x))x.hit=2;
+  let si=B.j;if(P.steps[si].x.every(x=>x.hit||P.away(x))||B.sub)si++;while(si<N&&P.steps[si].x.every(x=>P.away(x))&&o.hit.size>5)si++;
+  P.si=si;P.fin=si>=N?now:0;P.lastAt=now;const l=o.nodes.slice(-8);P.run2=l.length>1&&l.slice(-2).every(c=>c.hit==-1);
+  if(B.hit>=0){lastHit=nt(B.hit);return 'ok'}if(B.hit==-2){why='重复按，不算错';return 'free'}return 'bad'}
+function follow(P,p){const now=performance.now(),q=p+P.sh;let oth=false;P.keys.push({p,at:now});
+  if(cfg.hand!='B'){const t=P.steps[Math.min(P.si,P.steps.length-1)].t,own=P.steps.slice(Math.max(0,P.si-1),P.si+3).some(s=>s.x.some(x=>x.n.p==q)),ps=P.notes.map(x=>x.n.p);
+    if(!own&&(song.notes.some(n=>!mine(n)&&n.p==q&&Math.abs(n.t-t)<3.01)||q<Math.min(...ps)-5||q>Math.max(...ps)+5)){why='另一只手的音，不算错';oth=true}}
+  let res='free';if(!oth){P.F.press(q,now);res=settle(P,now)}
+  P.fl=[...(P.fl||[]).slice(-7),!oth&&res!='bad'];P.fit=P.fl.filter(x=>x).length/P.fl.length;
+  if(P.keys.length>=8&&P.keys.length%3==0&&P.fit<=.7){const ks=P.keys.slice(-12);let bs=null;
+    for(const s of [0,12,-12,24,-24,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6]){if(s==P.sh)continue;const f=follower(P.steps,phStarts(P.steps));ks.forEach(k=>f.press(k.p+s,k.at));const o=readPath(f),m=o.nodes.filter(c=>c.hit>=0).length/ks.length-o.nodes.filter((c,i)=>i&&c.jump).length*.15;if(!bs||m>bs.m+.01)bs={m,s,f}}
+    const own=P.F.best?readPath(P.F).nodes.filter(c=>c.hit>=0&&c.at>=ks[0].at).length/ks.length:0;if(bs.m>=.8&&bs.m-own>.25){P.sh=FSH=bs.s;P.F=bs.f;P.keys=ks;P.fl=[];res=settle(P,now);const a=Math.abs(bs.s),w=bs.s>0?'低':'高';
+      P.msg=!a?'':a%12?`琴发来的音比谱上${w} ${a} 个半音，琴可能开了移调。先照样跟着你。想查，就点右上角的钢琴按钮。`:`你弹的比谱上${w}${a==12?'一个':'两个'}八度，没关系，照样跟着你。`;if(P.msg)toast(P.msg)}}
+  return res}
+/* 收尾：只算这一遍真正弹过的地方 */
+function endFollow(P){if(!P.F.best)return false;const o=readPath(P.F),keep=[...o.seen].sort((a,b)=>a-b).filter(q=>P.steps[q].x.some(x=>x.hit||!P.away(x))),ix=new Map(keep.map((q,i)=>[q,i]));
+  const hs=new Set(P.notes.filter(x=>x.hit==1).map(x=>x.n.h));
+  P.steps=keep.map(q=>({...P.steps[q],x:P.steps[q].x.filter(x=>x.hit==1||!P.away(x))}));P.notes=P.steps.flatMap(s=>s.x);for(const x of P.notes)if(!x.hit)x.hit=2;
+  const near=q=>ix.get(q)??Math.max(0,keep.findIndex(k=>k>=q));P.bad.forEach(b=>b.si=near(b.si));if(P.told)P.told=new Set([...P.told].map(near));P.cut=undefined;
+  if(cfg.hand=='B'&&hs.size==1&&!L.dr){const h=[...hs][0];cfg.hand=h;toast(`听到你只弹${handName(h)}，这一遍就只看${handName(h)}`)}
+  return P.notes.filter(x=>x.hit==1).length>=4}
 function oneHand(P,p){
   if(!L.on||L.step!='learn'||cfg.hand!='B')return false;
   for(const h of ['R','L']){const me=P.notes.filter(x=>x.n.h==h),ot=P.notes.filter(x=>x.n.h!=h);if(ot.some(x=>x.hit)||me.filter(x=>x.hit).length<4)continue;
@@ -406,6 +490,7 @@ function oneHand(P,p){
   return false}
 function judge(p){ // 返回 'ok' | 'bad' | 'free'
   const P=pass;if(!playing||demo||!P)return 'free';
+  if(P.F){why='';return follow(P,p)}
   const w=win()*rate();let hit;why='';
   if(cfg.wait){
     // 两只手可以各走各的：这只手在前面没有欠着的音，就允许它先弹后面一小节以内的音
@@ -413,7 +498,7 @@ function judge(p){ // 返回 'ok' | 'bad' | 'free'
     for(let i=P.si;i<P.steps.length&&(i==P.si||P.steps[i].t<=clock+w||P.steps[i].t<=P.steps[P.si].t+AHEAD);i++){
       const c=P.steps[i].x.filter(x=>!x.hit&&x.n.p==p&&!owe.has(x.n.h));if(c.length){hit=c;break}
       for(const x of P.steps[i].x)if(!x.hit)owe.add(x.n.h)}
-    if(hit){const now=performance.now();hit.forEach(x=>{x.hit=1;x.at=now});for(const s of P.steps)if(!s.done&&s.x.every(x=>x.hit))s.done=now;
+    if(hit){const now=performance.now();lastHit=hit[0];hit.forEach(x=>{x.hit=1;x.at=now;x.g=P.told?.has(P.steps.findIndex(s=>s.x.includes(x)))||P.bad.some(b=>b.e==x.n)?'Good':'Perfect'});for(const s of P.steps)if(!s.done&&s.x.every(x=>x.hit))s.done=now;
       while(P.si<P.steps.length&&P.steps[P.si].x.every(x=>x.hit))P.catchTo=Math.max(P.catchTo,P.steps[P.si++].t);
       if(P.si>=P.steps.length){P.catchTo=P.end;if(L.on&&L.dr)finishPass()}
       return 'ok'}
@@ -423,12 +508,12 @@ function judge(p){ // 返回 'ok' | 'bad' | 'free'
     if(song.notes.some(n=>!mine(n)&&n.p==p&&n.t<(P.steps[P.si+1]?.t??P.end)-.01&&n.t+n.d>cs.t+.01)){why='另一只手的音，不算错';return 'free'}
     if(oneHand(P,p))return judge(p);
     const e=nearest(up,p),si=P.steps.findIndex(q=>q.x.includes(e));
-    P.bad.push({p,si,exp:up.map(x=>x.n),next:P.steps.slice(si+1,si+3).flatMap(s=>s.x.map(x=>x.n.p))});
+    P.bad.push({p,si,e:e.n,exp:up.map(x=>x.n),next:P.steps.slice(si+1,si+3).flatMap(s=>s.x.map(x=>x.n.p))});
     P.wrong.push(e.n.b);return 'bad';
   }
   let best=1e9;
   for(let i=P.missI;i<P.notes.length;i++){const x=P.notes[i],e=x.n.t-clock+lag()*rate();if(e>w)break;if(!x.hit&&x.n.p==p&&Math.abs(e)<=w&&Math.abs(e)+(e>0?.12*rate():0)<best){best=Math.abs(e)+(e>0?.12*rate():0);hit=x}}
-  if(hit){P.notes.forEach(x=>{if(!x.hit&&x.n.p==p&&Math.abs(x.n.t-hit.n.t)<.03)x.hit=1});hit.dt=(clock-hit.n.t)/rate()-lag();P.dt.push(hit.dt);const lab=labOf(hit.dt);P.notes.forEach(x=>{if(x.hit==1&&!x.lab){x.dt??=hit.dt;x.lab=lab}});P.combo=(P.combo||0)+1;P.best=Math.max(P.best||0,P.combo);return 'ok'}
+  if(hit){lastHit=hit;P.notes.forEach(x=>{if(!x.hit&&x.n.p==p&&Math.abs(x.n.t-hit.n.t)<.03)x.hit=1});hit.dt=(clock-hit.n.t)/rate()-lag();P.dt.push(hit.dt);const lab=labOf(hit.dt);P.notes.forEach(x=>{if(x.hit==1&&!x.lab){x.dt??=hit.dt;x.lab=lab;x.g=gradeOf(hit.dt)}});P.combo=(P.combo||0)+1;P.best=Math.max(P.best||0,P.combo);return 'ok'}
   if(clock<P.start-w)return 'free';
   if(L.on){const at=clock-lag()*rate();
     if(P.notes.some(x=>x.hit==1&&x.n.p==p&&at>x.n.t-w&&at<x.n.t+Math.max(x.n.d,w))){why='重复按，不算错';return 'free'}
@@ -449,6 +534,7 @@ const errText=b=>[b.wrong&&`弹错 ${b.wrong}`,b.miss&&`漏 ${b.miss}`].filter(B
 function finishPass(){
   const P=pass,isDemo=demo;silence();
   if(isDemo){if(loop.on)startPass();else{demo=false;reset(true)}return}
+  if(P.F&&!endFollow(P)&&!L.dr){playing=false;pass=null;L.msg='还没听清弹的是哪里。从任意一小节开始弹都行，多弹几个音就能跟上。';cursor(-1);score5();panel();return}
   const r=score(P);passNo++;history.push(r.acc);barStat={...barStat};
   for(let i=P.a;i<=P.z;i++)barStat[i]=r.bars[i]?r.bars[i].miss+r.bars[i].wrong:undefined;
   r.no=passNo;r.dt=P.dt.length?P.dt.reduce((a,b)=>a+b)/P.dt.length:null;lastRes=r;
@@ -500,7 +586,7 @@ function press(p,v,src,from){
   lastAct=now;
   if(keyCmd(p,now)){held.set(p,'free');log({got:nameOf(p),v,from,r:'用作控制键'});return}
   const w=wanted();why='';
-  const r=L.on&&!playing&&lessonKey(p)||judge(p),lab=gaming()&&r!='free'?(r=='ok'?labOf(pass.dt.at(-1)):'错'):'';held.set(p,r);if(r!='free')marks.push({p,r,at:now,lab});
+  const r=L.on&&!playing&&lessonKey(p)||judge(p),lab=gaming()&&r!='free'?(r=='ok'?labOf(pass.dt.at(-1)):'错'):'';held.set(p,r);if(r!='free')marks.push({p,r,at:now});if(pass&&playing&&!demo){if(r=='ok'&&lastHit)popAt(lastHit,lastHit.g||'Perfect',now);else if(r=='bad')popAt({n:{p}},'Bad',now)}
   log({got:nameOf(p),v,from:from||(src=='midi'?'':src=='kbd'?'电脑键盘':'屏幕琴键'),...w,d:lab&&lab!='错'?pass.dt.at(-1):w.d,r:why||lab||{ok:'对',bad:'错',free:'没有在判定'}[r]});
   if(L.on&&L.step=='learn'&&pass){if(r=='bad')missSay(p);else if(why&&$('tell'))$('tell').textContent=`${nameOf(p)}：${why}。`}
   if(r!='free')hud();
@@ -523,7 +609,7 @@ function keyCmd(p,now){
   if(L.on){L.byKey=true;mainBtn()?.click();L.byKey=false}else $('play').click();
   setTimeout(soundTip,400);
   return true}
-const keyHint=()=>{const b=mainBtn(),n=!pass&&!ck.q&&!pop.run&&!L.dr?nextOf():null;return b&&!pop.edit?`<p class="kk"><span>琴上<b>最高的键 C8</b>：${b.textContent}</span>${n?`<span><b>最低的键 A0</b>：${L.te?'':'去 '}${n.t}</span>`:''}${L.step=='learn'&&!pass&&!L.res&&!L.dr&&!L.te&&!L.jam?'<span>也可以直接弹第一个音</span>':''}</p>`:''};
+const keyHint=()=>{const b=mainBtn(),n=!pass&&!ck.q&&!pop.run&&!L.dr?nextOf():null;return b&&!pop.edit?`<p class="kk"><span>琴上<b>最高的键 C8</b>：${b.textContent}</span>${n?`<span><b>最低的键 A0</b>：${L.te?'':'去 '}${n.t}</span>`:''}${L.step=='learn'&&!pass&&!L.res&&!L.dr&&!L.te&&!L.jam?'<span>也可以直接弹</span>':''}</p>`:''};
 addEventListener('pointerdown',()=>audio(),{once:true});addEventListener('keydown',()=>audio(),{once:true});
 function showLog(){pause();if(L.on)tePause();if(L.on)panel();const rows=LOG.slice().reverse(),T2=d=>d==null?'':`${d<0?'早':'晚'} ${Math.abs(d).toFixed(2)} 秒`;
   $('logB').innerHTML=rows.length?`<table><tr><td>收到</td><td>该弹</td><td>位置</td><td>时间差</td><td>判定</td></tr>${rows.slice(0,120).map(o=>`<tr class="${o.r=='错'||o.r=='漏'?'lb':''}"><td>${o.got?`<b>${o.got}</b> <span class="soft">${o.from?esc(o.from):''}</span>`:'没收到'}</td><td>${o.exp||''}</td><td>${esc(o.where||'')}</td><td>${T2(o.d)}</td><td>${o.r}</td></tr>`).join('')}</table>`:'<p>还没有记录。弹几个音再来看。</p>';
@@ -661,7 +747,7 @@ new ResizeObserver(()=>{layout()}).observe(cv);
 const COL={R:'#86cdf5',L:'#ffb185',Rb:'#4fa6d8',Lb:'#e88a58',bad:'#ff5a5f',A:'#b79aa0',Ab:'#957a80'};
 function rr(x,y,w,h,r){cx.beginPath();cx.roundRect(x,y,w,h,Math.min(r,w/2,h/2));cx.fill()}
 /* 看谱练习时不提示琴键；同一个音弹错两次以上才亮出来 */
-const P2=P=>P.bad.filter(w=>w.exp.some(n=>P.steps[P.si]?.x.some(x=>x.n==n))).length>=2;
+const P2=P=>P.F?P.run2:P.bad.filter(w=>w.exp.some(n=>P.steps[P.si]?.x.some(x=>x.n==n))).length>=2;
 function draw(now){
   const top=H-kh,ppb=Math.max(46,top/(song.beatUnit==.5?3.2:5)),y=t=>top-(t-clock)*ppb;
   cx.fillStyle='#21090f';cx.fillRect(0,0,W,H);
@@ -669,14 +755,14 @@ function draw(now){
   for(const p in keys){const k=keys[p];if(k.b){cx.fillStyle='#1a060b';cx.fillRect(k.x,0,k.w,top)}else if(p%12==0||p%12==5){cx.fillStyle=p%12?'#331019':'#5c2230';cx.fillRect(k.x,0,1,top)}}
   cx.font='14px system-ui';cx.textBaseline='alphabetic';cx.textAlign='right';
   const far=clock+top/ppb+.5;
-  for(const b of song.bars){const yy=y(b.t);if(b.t>far)break;if(yy>top+2)continue;cx.fillStyle='#8a4152';cx.fillRect(0,yy,W,1);cx.fillStyle='#dcb9b3';cx.fillText(b.no||'弱起',W-8,yy-5)}
+  if(!L.on&&loop.on)for(const b of song.bars){const yy=y(b.t);if(b.t>far)break;if(yy>top+2)continue;cx.fillStyle='#8a4152';cx.fillRect(0,yy,W,1);cx.fillStyle='#dcb9b3';cx.fillText(b.no||'弱起',W-8,yy-5)}
   if(loop.on){const a=song.bars[loop.a].t,z=song.bars[loop.b].t+song.bars[loop.b].len;cx.fillStyle='#12040899';if(y(z)>0)cx.fillRect(0,0,W,Math.min(top,y(z)));if(y(a)<top)cx.fillRect(0,Math.max(0,y(a)),W,top)}
-  const st=new Map,lb=new Map;if(pass)for(const x of pass.notes)if(x.hit){st.set(x.n,x.hit);if(x.lab)lb.set(x.n,x.lab)}
+  const st=new Map,lb=new Map;if(pass)for(const x of pass.notes)if(x.hit){st.set(x.n,x.hit);if(x.g)lb.set(x.n,x.g)}
   const cur=new Map,A=loop.on?loop.a:startBar,Z=loop.on?loop.b:1e9;cx.textAlign='center'; // 练习范围以外的音画得很淡
   for(const n of song.notes){
     if(n.t>far)break;const yb=y(n.t),yt=y(n.t+n.d);if(yt>top)continue;const k=keys[n.p];if(!k)continue;
     if(L.on&&(!L.drop||L.seq||L.step!='play'))break;const s=st.get(n),own=mine(n)||demo,h=Math.max(6,yb-yt-2);
-    const out=n.b<A||n.b>Z;cx.globalAlpha=out?.13:own?(s==2?.3:1):.38;cx.fillStyle=s==1?LAB[lb.get(n)]||'#fff6ee':s==2?'#dcb9b3':COL[n.h+(k.b?'b':'')];
+    const out=n.b<A||n.b>Z;cx.globalAlpha=out?.13:own?(s==2?.3:1):.38;cx.fillStyle=s==1?GR[lb.get(n)]||'#fff6ee':s==2?'#dcb9b3':COL[n.h+(k.b?'b':'')];
     rr(k.x+1,yb-h,k.w-2,h,5);
     const lbt=L.on?(L.fg&&n.f?String(n.f):L.hint?NAMES[n.p%12]:''):cfg.names?NAMES[n.p%12]:'';
     if(lbt&&k.w>11&&h>15){cx.fillStyle='#2a0b12';cx.font=`700 ${L.on&&L.fg?Math.min(18,k.w*.9):Math.min(14,k.w*(lbt.length>1?.58:.8))}px system-ui`;cx.fillText(lbt,k.x+k.w/2,Math.min(yb,top)-5)}
@@ -701,7 +787,8 @@ function draw(now){
     if(!blk&&(k.w>9||p%12==0)){const c=p%12==0;cx.fillStyle=c?'#b3152f':'#2a0b12';cx.font=`${c?700:600} ${Math.min(17,Math.max(10,k.w*.68))}px system-ui`;cx.fillText(NAMES[p%12]+(c&&k.w>21?p/12-1:''),k.x+k.w/2,H-11)}
   }
   for(let i=marks.length;i--;){const m=marks[i],a=(now-m.at)/450,k=keys[m.p];if(a>1||!k){marks.splice(i,1);continue}
-    cx.globalAlpha=1-a;cx.fillStyle=m.lab?LAB[m.lab]:m.r=='ok'?'#fff6ee':COL.bad;const h=70*(1-a*.5);if(m.r!='miss')cx.fillRect(k.x,top-5-h,k.w,h);if(m.lab){cx.textAlign='center';cx.font='700 22px system-ui';cx.fillText(m.lab,k.x+k.w/2,top-16-h-a*16)}cx.globalAlpha=1}
+    cx.globalAlpha=1-a;cx.globalAlpha=(1-a)*.45;cx.fillStyle=m.r=='ok'?'#fff6ee':COL.bad;const h=70*(1-a*.5);cx.fillRect(k.x,top-5-h,k.w,h);cx.globalAlpha=1}
+  drawPops(now,top);
   drawGame(now);
 }
 let shownBar=-1;
@@ -864,7 +951,7 @@ if(!STEPS.some(s=>s[0]==L.step))L.step='learn';
 if(L.full!=2){L.hint=0;L.fg=1;L.voice=true}
 if(!L.full){L.full=1;L.day=4;L.rng='all';L.ph=0}
 L.from=0;L.on=false;L.seq=null;L.res=null;L.tmp=null;L.sel=null;L.dr=null;L.ed=false;L.msg='';
-const saveL=()=>store.set('lesson',{day:L.day,step:L.step,hand:L.hand,ext:L.ext,lhand:L.lhand,voice:L.voice,ph:L.ph,hint:L.hint,speed:L.speed,vol:L.vol,met:L.met,drop:L.drop,off:L.off,cm:L.cm,mh:L.mh,fg:L.fg,more:L.more,full:2,rng:L.rng=='bar'?L.dr?.back||'all':L.rng});
+const saveL=()=>store.set('lesson',{day:L.day,step:L.step,hand:L.hand,ext:L.ext,lhand:L.lhand,voice:L.voice,ph:L.ph,hint:L.hint,speed:L.speed,vol:L.vol,met:L.met,drop:L.drop,off:L.off,cm:L.cm,mh:L.mh,fg:L.fg,more:L.more,jw:L.jw,full:2,rng:L.rng=='bar'?L.dr?.back||'all':L.rng});
 const todayKey=()=>{const d=new Date;return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')};
 let spent=store.get('spent',{});if(spent.date!=todayKey())spent={date:todayKey()};
 let diags=store.get('diags',[]),mel=store.get('mel',{}),stash=null,lastAct=performance.now(),MIN=null;
@@ -929,7 +1016,8 @@ function drawSys(ph,W,g,evs,opt){
 let shown=[];
 function sysList(){
   if(L.tmp!=null)return [L.tmp];
-  if(L.step=='ext'&&L.ext=='guitar'||document.body.classList.contains('fall'))return [L.ph];
+  if(document.body.classList.contains('fall')){const z=pass?pass.z>>2:7;return L.ph<z?[L.ph,L.ph+1]:[L.ph]}
+  if(L.step=='ext'&&L.ext=='guitar')return [L.ph];
   if(runs()&&L.rng=='bar'){const a=[];for(let p=L.seg[0]>>2;p<=L.seg[1]>>2;p++)a.push(p);return a}
   if(full())return phases();
   if(innerWidth<=900)return [L.ph];
@@ -944,7 +1032,7 @@ function score5(){
   if(isMake()){const W2=W,g=Math.max(6.5,Math.min(12,W/82,(el.clientHeight-130)/43.4));return makeDraw(W2,g,MIN.ev,opt)}
   const availH=el.clientHeight-12,g=Math.max(7,Math.min(14,W/82,innerWidth>900?(availH/Math.min(2,shown.length)-(opt.ch?50:16))/21.7:12));
   const evs=MIN.ev;
-  el.innerHTML=shown.map(p=>drawSys(p,W,g,evs,{...opt,dim:!full()&&L.rng!='bar'&&p!=L.ph&&L.tmp==null})).join('');
+  el.innerHTML=shown.map(p=>drawSys(p,W,g,evs,{...opt,dim:!full()&&L.rng!='bar'&&p!=L.ph&&L.tmp==null&&!document.body.classList.contains('fall')})).join('');
   MIN.el=new Map([...el.querySelectorAll('.nt')].map(n=>[n.dataset.k,n]));
   if(run){for(const [k,n] of MIN.el)if(cfg.hand!='B'&&!k.endsWith(cfg.hand)||L.rng=='bar'&&(+n.dataset.b<L.seg[0]||+n.dataset.b>L.seg[1])||full()&&+n.dataset.b<L.from*4)n.classList.add('off');paintRes()}
   if(L.step=='ext'&&L.ext=='guitar'){const q=el.querySelector('.sys');q.insertAdjacentHTML('beforeend',tabSvg(W,+q.dataset.x0,+q.dataset.bw,g))}
@@ -1050,7 +1138,8 @@ function saySoon(){ // 只换讲解框，不重画面板
 function learnDone(P){
   const d=diagnose(P).filter(i=>i.kind=='pitch'),told=[...(P.told||[])].map(i=>P.steps[i]).flatMap(s=>s.x.map(x=>x.n)).filter(n=>!d.some(i=>i.n==n));
   for(const n of told)d.push({b:n.b,t:n.t,h:n.h,n,kind:'pitch',text:`没认出来，这里是 ${nameOf(n.p)}`,why:'对这个位置还不熟',fix:`看它离最近的熟悉的音有几级。高音谱第二线是 G，低音谱第四线是 F。`});
-  const bad=new Set([...P.bad.map(w=>w.si),...(P.told||[])]),acc=Math.floor((1-bad.size/P.steps.length)*100),old=diags.filter(x=>x.hand==cfg.hand).slice(-9);
+  const lost=P.steps.map((s,i)=>s.x.some(x=>x.hit==2)?i:-1).filter(i=>i>=0);for(const i of lost)for(const x of P.steps[i].x)if(x.hit==2&&!d.some(o=>o.n==x.n))d.push({b:x.n.b,t:x.n.t,h:x.n.h,n:x.n,kind:'pitch',text:`跳过了 ${nameOf(x.n.p)}`,why:'手还没到，或者眼睛漏看了',fix:'单独慢弹这一小节，每个音都弹到。'});
+  const bad=new Set([...P.bad.map(w=>w.si),...(P.told||[]),...lost]),acc=Math.floor((1-bad.size/P.steps.length)*100),old=diags.filter(x=>x.hand==cfg.hand).slice(-9);
   for(const i of d)i.again=old.filter(x=>x.bars.includes(i.b)).length;
   const bars=[...new Set(d.map(i=>i.b))].sort((a,b)=>a-b),key=['learn',cfg.hand,L.rng,L.rng=='all'?'':L.ph,L.day].join(),prev=diags.findLast(x=>x.key==key);
   diags.push({key,hand:cfg.hand,n:bars.length,bars});diags=diags.slice(-60);store.set('diags',diags);
@@ -1059,7 +1148,7 @@ function learnDone(P){
     if(cfg.hand=='B'){const st=P.steps.map((s,i)=>[s,i]).filter(([s])=>s.x[0].n.b>>2==ph),a=Math.floor(st.filter(([,i])=>!bad.has(i)).length/st.length*100);firsts[ph]=Math.max(a,firsts[ph]||0)}}
   store.set('layers',layers);store.set('firsts',firsts);
   noteRun({step:'边弹边懂，不计节奏',a:P.a??0,z:P.z??31,acc,ok:phs.filter(ph=>P.steps.filter(s=>s.x[0].n.b>>2==ph).length>8&&!P.steps.some((s,i)=>s.x[0].n.b>>2==ph&&bad.has(i))),sum:`第一次就弹对 ${acc}%`,iss:d.slice(0,6).map(i=>`第 ${i.b+1} 小节${handName(i.h)}：${i.text}`)});
-  L.res={learn:true,pass:P,d,acc,bars,prev:prev?.n,hand:cfg.hand};if(L.rng=='all')L.ph=P.a>>2;L.from=0;cursor(-1);score5();panel();if(shown.length>2)toSys((bars[0]??0)>>2);
+  L.resAt=performance.now();L.res={learn:true,pass:P,d,acc,bars,prev:prev?.n,hand:cfg.hand};if(L.rng=='all')L.ph=P.a>>2;L.from=0;cursor(-1);score5();panel();if(shown.length>2)toSys((bars[0]??0)>>2);
 }
 /* 错处循环：一小节连对两遍才换下一小节。边弹边懂只看音，练手看音和节奏 */
 /* 错的小节前后各带一小节，挨着的合成一段；一段最长 6 小节 */
@@ -1069,7 +1158,7 @@ function setSeg(g){L.seg=[g.a,g.z];L.ph=g.a>>2}
 function startDrill(bars){const q=segsOf(bars);if(!q.length)return;stopListen();pause();pass=null;L.res=null;L.msg='';L.dr={q,i:0,ok:0,n:0,last:null,back:L.rng=='bar'?'all':L.rng,ph:L.ph};L.rng='bar';setSeg(q[0]);score5();startLesson()}
 function endDrill(msg){const D=L.dr;L.dr=null;pause();pass=null;L.rng=D?.back||'all';L.ph=L.rng=='all'?phases()[0]:D?.ph??L.ph;L.msg=msg||'';cursor(-1);score5();panel()}
 function drillDone(P){const D=L.dr;let good;
-  if(L.step=='learn'){good=!P.bad.length&&!P.told?.size;D.last=good?'这遍全对。':'还差一点，再来一遍。'}
+  if(L.step=='learn'){good=!P.bad.length&&!P.told?.size&&P.steps.length>1&&!P.notes.some(x=>x.hit==2);D.last=good?'这遍全对。':'还差一点，再来一遍。'}
   else{const m=matchOf(P);if(!m.hit&&!m.wrong)return endDrill('没听到你弹，先停下来了。');good=m.acc>=90&&m.rh>=80;D.last=`音 ${m.acc}%，节奏 ${m.rh}%。`}
   D.n++;D.ok=good?D.ok+1:0;
   if(D.ok>=2){spent.fix=D.q[D.i].bad;store.set('spent',spent);return drillNext()}
@@ -1085,7 +1174,7 @@ function learnPanel(){
   if(L.te)return h+tePanel();
   if(L.dr)return h+drillBox();
   if(pass){const b=pass.steps[Math.min(pass.si,pass.steps.length-1)].x[0].n.b;
-    return h+`<div class="say" id="say" data-b="${b}">${sayBar(b)}</div><p id="tell"></p><div class="btns"><button class="go" id="Lgo">${playing?'暂停':'继续'}</button><button id="Ltell">这个音不认识</button><button id="Lstop">重来</button></div>${hints()}`}
+    return h+`<div class="say" id="say" data-b="${b}">${sayBar(b)}</div><p id="tell"></p><div class="btns"><button class="go" id="Lfin">弹到这里，看看</button><button id="Ltell">这个音不认识</button><button id="Lstop">重来</button><button id="Lgo">${playing?'暂停':'继续'}</button></div><p class="soft">弹错了不用停，接着往下弹。想退回去重弹、跳到别的地方，也直接弹，谱上的红线会跟过去。</p>${hints()}`}
   h+=`${phPick(true)}<div class="btns">${seg('lhand',L.lhand,HANDS)}</div>`;
   if(L.msg)h+=`<div class="say"><p>${L.msg}</p></div>`;
   const go=`<div class="btns"><button class="go" id="Lgo">${R||L.msg?'再弹一遍':'开始弹'}</button><button data-te="start">听老师讲</button><button id="Lhear">连着听一遍</button></div>${fromLine()}`;
@@ -1094,7 +1183,7 @@ function learnPanel(){
     if(n){h+=`<p>${R.acc>=90?'弹完一遍了，几乎都顺。':R.acc>=60?'弹完一遍了，大部分音一次就对。':'弹完一遍了。第一遍慢慢认音，很正常。'}有 ${segsOf(R.bars).length} 处可以再顺一点，想弹就弹。</p><div class="btns"><button class="go" id="Ldrill">把这几处弹顺</button><button id="Lgo">从头再弹</button><button data-te="start">听老师讲</button><button data-ask="sum">让 AI 总结这几遍</button></div>${more(nums+`<p class="soft">在第 ${R.bars.map(b=>b+1).join('、')} 小节。每处连着前后各一小节一起弹，共 ${segsOf(R.bars).length} 段，连对两遍才换下一段。琴只告诉网页按了哪个键，用哪根手指要你自己照着谱上的数字检查。</p>`+
       R.d.slice(0,4).map(i=>`<div class="iss"><b>${when(i.b,i.t)}，${handName(i.h)}</b>${i.text}。<p>可能的原因：${i.why}。</p><p>${i.fix}</p>${i.again>1?`<p class="soft">这一小节最近绊过 ${i.again+1} 遍，可以单独慢慢弹。</p>`:''}</div>`).join(''))}`}
     else h+=`<p>一个音都没弹错。再弹一遍会讲下一层，或者去“练手”加上节奏。</p>${go}`}
-  else h+=`<p>照着谱弹，不算节奏，想多久都行。弹到哪一小节，就讲哪一小节。</p>${go}`;
+  else h+=`<p>照着谱一直往下弹，不算节奏，弹错了也不用停。弹到哪一小节，就讲哪一小节。从哪里开始都行。</p>${go}`;
   const block=(ph,open)=>{const A=PH[ph],ly=LAYER(ph),k=layers[ph]||0;return `<details${open?' open':''}><summary>${ph*4+1} 到 ${ph*4+4}：${k?A.t:'弹完一遍就讲'}</summary>${ly.slice(0,k).map(x=>`<h4>${x[0]}</h4><p>${x[1]}</p>`).join('')}${k<5?`<p class="soft">每弹完一遍多讲一层，已讲 ${k} / 5 层。</p>`:''}
    <details><summary>现在就看全部</summary>${ly.slice(k).map(x=>`<h4>${x[0]}</h4><p>${x[1]}</p>`).join('')}${A.alt?`<p class="soft">另一种听法：${A.alt}</p>`:''}<h4>点着听</h4><div class="btns">${A.listen.map((x,i)=>`<button data-listen="${ph}:${i}">${x[0]}</button>`).join('')}</div><h4>和弦表</h4>${chordTable(ph)}</details></details>`};
   h+=`<h4>讲解</h4>`+(full()?phases().map(p=>block(p,false)).join(''):block(L.ph,true));
@@ -1167,7 +1256,11 @@ function teClick(k){const T=L.te;if(k=='start')return teStart();if(!T)return;
   else if(k=='voice'){L.voice=!L.voice;saveL();teGo(T.i)}}
 
 /* ── 第二步 练手：音符一直往下走，原曲同时响，逐音判断 ── */
-const LAB={'准':'#fff6ee','早':'#ffc96b','晚':'#ffc96b','漏':'#dcb9b3','错':'#ff5a5f'},GOOD=.09;
+const LAB={'准':'#fff6ee','早':'#ffc96b','晚':'#ffc96b','漏':'#dcb9b3','错':'#ff5a5f'};
+/* 每个键的评价。秒数是离正拍多远；第三个数以外就算没弹到 */
+const JW={loose:[.15,.27,.4],mid:[.1,.19,.35],tight:[.06,.12,.25]},jw=()=>JW[L.jw]||JW.mid;
+const GR={Perfect:'#ffe08a',Good:'#8fe3a8',Bad:'#ff9a7a',Miss:'#cdb4b8'},GRS=Object.keys(GR);
+const gradeOf=dt=>{const a=Math.abs(dt),[p,g]=jw();return a<=p?'Perfect':a<=g?'Good':'Bad'};
 let plays=store.get('plays',{});
 /* 让电脑弹得有轻重：旋律比伴奏响，第 1 拍稍重，乐句中间渐强、收尾渐弱，重复的句子换一种音量 */
 const PHV=[0,3,-9,4,8,10,-10,6];
@@ -1180,39 +1273,39 @@ function touch(n){const R=n.h=='R';if(n.b==null||n.soft)return {v:R?72:54,d:n.d*
 /* 只在听的时候用：句尾慢一点，段落结束更慢 */
 function sway(t){if(song.id!='minuet')return 1;const b=Math.floor(t/3),f=(t-b*3)/3,k=b%4;if(k==3)return 1-(b%16==15?.28:b%8==7?.14:.07)*f;if(!k)return .95+.05*f;return 1+.025*Math.sin(Math.PI*(k-1+f)/2)}
 const gaming=()=>L.on&&L.step=='play'&&playing;
-const labOf=dt=>Math.abs(dt)<=GOOD?'准':dt<0?'早':'晚';
+const labOf=dt=>Math.abs(dt)<=jw()[0]?'准':dt<0?'早':'晚';
 function matchOf(P){const c={准:0,早:0,晚:0,漏:0,错:P.wrong.length};for(const x of P.notes){if(x.hit==1)c[x.lab||'准']++;else if(x.hit==2)c.漏++}
-  const hit=c.准+c.早+c.晚;return {c,hit,wrong:c.错,acc:Math.floor(hit/Math.max(1,P.notes.length+c.错)*100),rh:hit?Math.floor((c.准+(c.早+c.晚)/2)/hit*100):0}}
+  const hit=c.准+c.早+c.晚;const g={Perfect:0,Good:0,Bad:c.错,Miss:c.漏};for(const x of P.notes)if(x.hit==1)g[x.g||'Perfect']++;return {c,g,hit,wrong:c.错,acc:Math.floor(hit/Math.max(1,P.notes.length+c.错)*100),rh:hit?Math.floor((c.准+(c.早+c.晚)/2)/hit*100):0}}
 function playDone(P){
   const m=matchOf(P),d=diagnose(P),key=[cfg.hand,L.rng,L.rng=='all'?'':L.ph,L.day].join(),b={};
   for(const x of P.notes){const o=b[x.n.b]??={b:x.n.b,bad:0,t:[]};if(x.hit==2){o.bad+=2;o.miss=(o.miss||0)+1}else if(x.lab!='准'){o.bad++;o.off=(o.off||0)+1}}
   for(const i of P.wrong)if(b[i]){b[i].bad+=2;b[i].wrong=(b[i].wrong||0)+1}
   const dts=P.notes.filter(x=>x.dt!=null).map(x=>x.dt),weak=Object.values(b).filter(x=>x.bad).sort((x,y)=>y.bad-x.bad||x.b-y.b).slice(0,3);
-  noteRun({acc:m.acc,best:P.best||0,step:`练手，速度 ${cfg.speed}%`,a:P.a??0,z:P.z??31,sum:`音弹对 ${m.acc}%，节奏匹配 ${m.rh}%，准 ${m.c.准} 早 ${m.c.早} 晚 ${m.c.晚} 漏 ${m.c.漏} 错 ${m.c.错}`,iss:d.slice(0,6).map(i=>`第 ${i.b+1} 小节${handName(i.h)}：${i.text}`)});
+  noteRun({acc:m.acc,best:P.best||0,step:`练手，速度 ${cfg.speed}%`,a:P.a??0,z:P.z??31,sum:`音弹对 ${m.acc}%，节奏匹配 ${m.rh}%，Perfect ${m.g.Perfect} Good ${m.g.Good} Bad ${m.g.Bad} Miss ${m.g.Miss}，早 ${m.c.早} 晚 ${m.c.晚} 漏 ${m.c.漏} 错 ${m.c.错}`,iss:d.slice(0,6).map(i=>`第 ${i.b+1} 小节${handName(i.h)}：${i.text}`)});
   L.res={play:true,pass:P,m,d,weak,prev:plays[key],avg:dts.length?dts.reduce((a,x)=>a+x,0)/dts.length:0,sd:dts.length?Math.sqrt(dts.reduce((a,x)=>a+x*x,0)/dts.length-(dts.reduce((a,x)=>a+x,0)/dts.length)**2):9,speed:cfg.speed,best:P.best||0};plays[key]={acc:m.acc,rh:m.rh,sp:cfg.speed};store.set('plays',plays);
   if(L.rng=='all')L.ph=P.a>>2;L.from=0;cursor(-1);score5();panel();if(shown.length>2)toSys((weak[0]?.b??0)>>2);
 }
 function dots(P){ // 每个音早晚多少：中线是正拍
-  const w=340,h=150,x=n=>26+(n.t-P.start)/(P.end-P.start)*(w-34),y=dt=>62+dt/.35*46,o=[`<rect x="26" y="${y(-GOOD)}" width="${w-30}" height="${y(GOOD)-y(-GOOD)}" fill="#fffaf2"/><path d="M26 62H${w-4}" stroke="#8d6f6c"/><text x="0" y="24">早</text><text x="0" y="67">准</text><text x="0" y="110">晚</text><text x="0" y="137">漏</text>`];
+  const w=340,h=150,x=n=>26+(n.t-P.start)/(P.end-P.start)*(w-34),y=dt=>62+dt/jw()[2]*46,o=[`<rect x="26" y="${y(-jw()[0])}" width="${w-30}" height="${y(jw()[0])-y(-jw()[0])}" fill="#fffaf2"/><path d="M26 62H${w-4}" stroke="#8d6f6c"/><text x="0" y="24">早</text><text x="0" y="67">准</text><text x="0" y="110">晚</text><text x="0" y="137">漏</text>`];
   for(let b=P.a;b<=P.z;b++)o.push(`<path d="M${x({t:b*3})} 12V128" stroke="#d9bdb2"/>`,P.z-P.a<9||(b-P.a)%4==0?`<text x="${x({t:b*3})+2}" y="148" font-size="12">${b+1}</text>`:'');
-  for(const k of P.notes)o.push(k.hit==2?`<path d="M${x(k.n)-4} 128l8 8m0-8l-8 8" stroke="#d3122f" stroke-width="2"/>`:`<circle cx="${x(k.n)}" cy="${y(Math.max(-.35,Math.min(.35,k.dt??0)))}" r="4" fill="${k.lab=='准'?'#1668a8':'#c05f00'}"/>`);
+  for(const k of P.notes)o.push(k.hit==2?`<path d="M${x(k.n)-4} 128l8 8m0-8l-8 8" stroke="#d3122f" stroke-width="2"/>`:`<circle cx="${x(k.n)}" cy="${y(Math.max(-jw()[2],Math.min(jw()[2],k.dt??0)))}" r="4" fill="${k.lab=='准'?'#1668a8':'#c05f00'}"/>`);
   return `<svg viewBox="0 0 ${w} ${h}" style="display:block;width:100%" font-size="14" fill="#23090f" role="img" aria-label="每个音早晚多少">${o.join('')}</svg>`}
 function playPanel(){
   const R=L.res;let h='<h3>练手</h3>';
   if(L.dr)return h+drillBox();
-  if(pass)return h+`<p>跟着落下的音弹。它不会停下来等你，弹错了也没关系，接着往下。</p><div class="btns"><button class="go" id="Lgo">${playing?'暂停':'继续'}</button><button id="Lstop">重来</button></div>`;
+  if(pass)return h+`<p>跟着落下的音弹。它不会停下来等你，弹错了也没关系，接着往下。</p><div class="btns"><button id="Lquit">退出</button><button class="go" id="Lgo">${playing?'暂停':'继续'}</button><button id="Lstop">重来</button></div>`;
   h+=`<div class="btns">${seg('hand',L.hand,HANDS)}</div>${phPick(true)}`;
   if(L.msg)h+=`<div class="say"><p>${L.msg}</p></div>`;
   if(R?.play){const {m}=R,c=m.c,up=m.acc>=95&&m.rh>=85&&L.speed<110;
-    h+=`<p>${m.acc>=90?'这遍很顺。':m.acc>=60?'不错，大部分都跟上了。':'先跟着走一遍就好，慢一点会更舒服。'}${R.best>=8?`最长连着弹对了 ${R.best} 个音。`:''}</p><div class="btns"><button class="go" id="Lgo">再来一遍</button>${R.weak.length?'<button id="Ldrill">把不稳的几处弹顺</button>':''}${up?'<button data-sp="5">快一点（+5%）</button>':m.acc<75?'<button data-sp="-10">慢一点（-10%）</button>':''}</div>`+(m.hit>3&&Math.abs(R.avg)>.05?`<p>整体偏${R.avg<0?'早':'晚'} ${Math.round(Math.abs(R.avg)*1000)} 毫秒。${R.avg<0?'长音要数满再走。':'可以盯着红线上方一点，提前准备下一个音。'}</p>${m.hit>5&&R.sd<.09?`<div class="btns"><button data-off="${R.avg}">其实我弹准了，按这个校准</button></div><p class="soft">每个音都差不多一样${R.avg<0?'早':'晚'}，也可能是声音或设备有延迟。</p>`:''}`:'')+more(`<div class="cnt"><div><b>${m.acc}%</b><span>音弹对</span></div><div><b>${m.rh}%</b><span>节奏匹配</span></div><div><b>${R.best}</b><span>最长连对</span></div></div><p>准 ${c.准}，早 ${c.早}，晚 ${c.晚}，漏 ${c.漏}，错 ${c.错}。</p>${R.prev?`<p class="soft">上一遍（速度 ${R.prev.sp}%）：音 ${R.prev.acc}%，节奏 ${R.prev.rh}%。</p>`:''}${m.hit?dots(R.pass):''}`+
+    h+=`<p>${m.acc>=90?'这遍很顺。':m.acc>=60?'不错，大部分都跟上了。':'先跟着走一遍就好，慢一点会更舒服。'}${R.best>=8?`最长连着弹对了 ${R.best} 个音。`:''}</p><div class="btns"><button class="go" id="Lgo">再来一遍</button>${R.weak.length?'<button id="Ldrill">把不稳的几处弹顺</button>':''}${up?'<button data-sp="5">快一点（+5%）</button>':m.acc<75?'<button data-sp="-10">慢一点（-10%）</button>':''}</div>`+(m.hit>3&&Math.abs(R.avg)>.05?`<p>整体偏${R.avg<0?'早':'晚'} ${Math.round(Math.abs(R.avg)*1000)} 毫秒。${R.avg<0?'长音要数满再走。':'可以盯着红线上方一点，提前准备下一个音。'}</p>${m.hit>5&&R.sd<.09?`<div class="btns"><button data-off="${R.avg}">其实我弹准了，按这个校准</button></div><p class="soft">每个音都差不多一样${R.avg<0?'早':'晚'}，也可能是声音或设备有延迟。</p>`:''}`:'')+more(`<div class="cnt"><div><b>${m.acc}%</b><span>音弹对</span></div><div><b>${m.rh}%</b><span>节奏匹配</span></div><div><b>${R.best}</b><span>最长连对</span></div></div><p>${GRS.map(k=>`<b>${k}</b> ${m.g[k]}`).join('　')}</p><p class="soft">偏早 ${c.早} 个，偏晚 ${c.晚} 个，按错 ${c.错} 次，没弹到 ${c.漏} 个。</p>${R.prev?`<p class="soft">上一遍（速度 ${R.prev.sp}%）：音 ${R.prev.acc}%，节奏 ${R.prev.rh}%。</p>`:''}${m.hit?dots(R.pass):''}`+
     (R.weak.length?`<h4>可以再顺一点的小节</h4><div class="btns"><button data-ask="sum">让 AI 总结这几遍</button></div>`+R.weak.map(w=>{const i=R.d.find(i=>i.b==w.b&&i.kind=='rhythm');return `<div class="iss"><b>第 ${w.b+1} 小节</b>${[w.wrong&&`错 ${w.wrong}`,w.miss&&`漏 ${w.miss}`,w.off&&`早或晚 ${w.off}`].filter(Boolean).join('，')}。${i?`<p>${i.text}。${i.fix}</p>`:''}<button data-bar="${w.b}">练这一处，连着前后</button></div>`}).join(''):'<p>每个音都准。</p>'))}
-  else h+=`<p>先数一小节，音符就往下走，不会停下来等你。原曲同时在放，每个音马上告诉你准、早、晚还是错。</p><div class="btns"><button class="go" id="Lgo">开始</button><button id="Lhear">先听一遍</button></div>${fromLine()}`;
+  else h+=`<p>先数一小节，音符就往下走，不会停下来等你。原曲同时在放，每弹一个键，键上就跳出 Perfect、Good、Bad 或 Miss。</p><div class="btns"><button class="go" id="Lgo">开始</button><button id="Lhear">先听一遍</button></div>${fromLine()}`;
   return h+`<div class="spd"><label for="Lsp">速度</label><input id="Lsp" type="range" min="30" max="110" step="5" value="${L.speed}"><output>${L.speed}%</output></div><div class="spd"><label for="Lvol">原曲</label><input id="Lvol" type="range" min="0" max="100" step="10" value="${L.vol}"><output>${L.vol?L.vol+'%':'静音'}</output></div>
-  <div class="btns"><button data-set="met" data-v="${L.met?'':1}" aria-pressed="${L.met}">节拍器</button><button data-set="drop" data-v="${L.drop?'':1}" aria-pressed="${!L.drop}">只看谱，不看落键</button></div>${hints()}<p class="soft">“准”是前后 0.09 秒以内，0.35 秒以内算早或晚。</p>${L.off?`<p class="soft">已校准 ${Math.round(L.off*1000)} 毫秒。<button data-off="0">取消校准</button></p>`:''}`;
+  <div class="btns"><button data-set="met" data-v="${L.met?'':1}" aria-pressed="${L.met}">节拍器</button><button data-set="drop" data-v="${L.drop?'':1}" aria-pressed="${!L.drop}">只看谱，不看落键</button></div>${hints()}<h4>判定松紧</h4>${seg('jw',JW[L.jw]?L.jw:'mid',[['loose','宽松'],['mid','标准'],['tight','严格']])}<p class="soft">离正拍 ${jw()[0]} 秒以内是 Perfect，${jw()[1]} 秒以内是 Good，再远或者按错键是 Bad，超过 ${jw()[2]} 秒没弹是 Miss。</p>${L.off?`<p class="soft">已校准 ${Math.round(L.off*1000)} 毫秒。<button data-off="0">取消校准</button></p>`:''}`;
 }
 function drawGame(now){ // 画在落键区上：实时计数和连对
-  if(!gaming()||!pass||!L.drop)return;const c=matchOf(pass).c;cx.textAlign='left';cx.font='600 17px system-ui';let x=14;
-  for(const k of ['准','早','晚','漏','错']){cx.fillStyle=LAB[k];const s=k+' '+c[k];cx.fillText(s,x,28);x+=cx.measureText(s).width+16}
+  if(!gaming()||!pass||!L.drop)return;const g=matchOf(pass).g;cx.textAlign='left';cx.font='700 15px system-ui';let x=14;
+  for(const k of GRS){cx.fillStyle=GR[k];const t=k+' '+g[k];cx.fillText(t,x,24);x+=cx.measureText(t).width+16}
   cx.textAlign='center';if(clock<pass.start){const n=Math.ceil(pass.start-clock-1e-6);cx.font='700 64px system-ui';cx.fillStyle='#fff6ee';if(pass.count)cx.fillText(n>3?'准备':Math.max(1,4-n),W/2,Math.min(120,(H-kh)*.5))}
   else if(pass.combo>=5){cx.font='700 30px system-ui';cx.fillStyle='#fff6ee';cx.fillText('连对 '+pass.combo,W/2,38)}
 }
@@ -1575,11 +1668,11 @@ function diagnose(P){
 }
 function lessonDone(P){if(L.dr)return drillDone(P);return L.step=='learn'?learnDone(P):playDone(P)}
 /* 弹错时说差多少，不直接给答案 */
-function missSay(p){const e=$('tell');if(!pass||!e||!pass.steps[pass.si])return;const x=nearest(nextUp(pass),p),w=x.n.p,d=Math.abs(dia(w)-dia(p)),hd=cfg.hand=='B'?handName(x.n.h):'';
+function missSay(p){const e=$('tell');if(!pass||!e||!pass.steps[pass.si])return;if(pass.F){const w=pass.bad.at(-1);if(w)e.textContent=P2(pass)?'下一个音在琴键上亮着，接着弹就好。':`刚才这里是 ${nameOf(w.e.p)}。接着弹就好。`;return}const x=nearest(nextUp(pass),p),w=x.n.p,d=Math.abs(dia(w)-dia(p)),hd=cfg.hand=='B'?handName(x.n.h):'';
   e.textContent=P2(pass)?'琴键亮给你看了。':`你弹的是 ${nameOf(p)}，`+(w%12==p%12?'音名对了，八度不对。要是你确定没弹错，点右上角的钢琴按钮检查琴的音高。':!d?`同一个位置，看看${w>p?'要不要升':'是不是不用升'}。`:`${hd}要的音再${w>p?'高':'低'}${d>7?'一个八度多':DEG[d]}。`)}
 function paintRes(){
   const P=pass||L.res?.pass;if(!P)return;
-  for(const x of P.notes){const e=noteEl(x.n);if(e){const lt=x.lab&&x.lab!='准';e.classList.toggle('ok',x.hit==1&&!lt);e.classList.toggle('slow',x.hit==1&&!!lt);e.classList.toggle('ms',x.hit==2)}}
+  for(const x of P.notes){const e=noteEl(x.n);if(e){const lt=x.lab&&x.lab!='准';e.classList.toggle('ok',x.hit==1&&!lt);e.classList.toggle('slow',x.hit==1&&(!!lt||!!pass?.F&&x.g=='Good')||x.hit==2&&!!pass?.F);e.classList.toggle('ms',x.hit==2&&!pass?.F)}}
   if(!pass&&L.res?.learn)for(const i of L.res.d){const e=noteEl(i.n);if(e){e.classList.remove('ok');e.classList.add(i.kind=='pitch'||i.kind=='miss'?'ms':'slow')}}
 }
 
@@ -1671,7 +1764,7 @@ let tickAt=0;
 function lessonFrame(now){
   if(pop.run)popFrame(now);
   if(L.seq)stepSeq(now);
-  else if(playing&&pass){if(L.rng!='one'){const ph=Math.max(0,Math.min(31,Math.floor(clock/3+1e-6)))>>2;if(ph>L.ph&&ph<=pass.z>>2){L.ph=ph;if(!shown.includes(ph))score5()}}saySoon();cursor(Math.max(clock,pass.start));paintRes()}
+  else if(playing&&pass){if(L.rng!='one'){const ph=Math.max(0,Math.min(31,Math.floor(clock/3+1e-6)))>>2;if((ph>L.ph||pass.F&&ph!=L.ph)&&ph<=pass.z>>2){L.ph=ph;if(shown[0]!=ph&&document.body.classList.contains('fall')||!shown.includes(ph))score5()}}saySoon();cursor(Math.max(clock,pass.start));paintRes()}
   if(now-tickAt>1000){const d=tickAt?Math.min(2,(now-tickAt)/1000):0;tickAt=now;if(playing||L.seq)lastAct=now;
     if(spent.date!=todayKey()){spent={date:todayKey()};if(idle())jamAsk()}
     if(!document.hidden&&now-lastAct<90000){const a=spent.t||0;spent.t=a+d;if(Math.floor(a/5)!=Math.floor(spent.t/5))store.set('spent',spent)}
@@ -1681,7 +1774,7 @@ function lessonFrame(now){
 function lessonKey(p){
   if(L.jam){if(L.jam=='ask'){jamGo();setTimeout(soundTip,400)}return 'free'}
   if(L.step=='chunk')return ckKey(p);
-  if(L.step=='learn'&&!pass&&!L.res&&!L.seq&&!L.dr&&!L.te){const [a]=range(),n=song.notes.filter(n=>n.b>=a&&(L.lhand=='B'||n.h==L.lhand)),t=n[0]?.t;if(n.some(x=>x.t==t&&x.p==p))startLesson();return null}
+  if(L.step=='learn'&&!L.seq&&!L.te){if(pass)startLesson();else if(!L.dr){if(!L.res)startLesson();else{const [a]=range(),n=song.notes.filter(n=>n.b>=a&&(L.lhand=='B'||n.h==L.lhand)),t=n[0]?.t;if(performance.now()-L.resAt>1500&&n.some(x=>x.t==t&&x.p==p+FSH))startLesson()}}return null}
   if(isPop()&&pop.cap)return popCapKey(p);
   if(ct)return ctKey(p);
   if(isPop())return popPress(p);
@@ -1724,6 +1817,7 @@ $('lesson').addEventListener('click',e=>{
   else if(d.set){const v=d.v;stopListen();popStop();
     if(d.set=='hint')L.hint=+v;
     else if(d.set=='fg')L.fg=+v;
+    else if(d.set=='jw')L.jw=v;
     else if(d.set=='nc')L.nc=!!v;
     else if(d.set=='met')L.met=!!v;
     else if(d.set=='mh'){L.mh=v;ct=null}
@@ -1741,6 +1835,8 @@ $('lesson').addEventListener('click',e=>{
   else if(b.id=='Lhear'){const [x,z]=range();listen([[x+1,z+1,L.step=='learn'?L.lhand:L.hand]],b)}
   else if(b.id=='Lagain'&&ck.q){const on=L.seq?.btn==b;stopListen();if(!on)ckPlay(null,b)}
   else if(b.id=='Lct')isMake()?makeCt():ctStart();
+  else if(b.id=='Lquit'){pause();pass=null;if(L.rng=='all')L.ph=phases()[0];cursor(-1);panel();score5()}
+  else if(b.id=='Lfin'&&pass)finishPass();
   else if(b.id=='Ltell'&&pass){const s=pass.steps[pass.si];if(s){(pass.told??=new Set).add(pass.si);$('tell').textContent='这里是 '+s.x.filter(x=>!x.hit).map(x=>nameOf(x.n.p)+'（'+handName(x.n.h)+'）').join('、')}}
   else if(b.id=='Lorig'){const on=L.seq?.btn==b;listen([[L.ph*4+1,L.ph*4+4,'B']],b);if(!on){L.co=true;MIN.cur=MIN.el;MIN.el=MIN.alt}}
   else if(b.id=='Ledit'||b.id=='Lmine'){stopListen();ct=null;ctEnd='';if(b.id=='Ledit'){mel[L.ph]=JSON.parse(JSON.stringify(idea().m));store.set('mel',mel)}undo=[];L.ed=true;L.sel=null;score5();panel()}
