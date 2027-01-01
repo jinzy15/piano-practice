@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:">
+<title>一个人的乐队</title>
+<style>
+:root{--bg:#15191f;--card:#1e242c;--ink:#e9ecef;--dim:#9aa5b1;--line:#36404b;--go:#f0a35e;--on:#15191f;--cool:#7fb7d6;--ok:#7ddc9a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"PingFang SC",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:22px 18px 60px}h1{font-size:24px;margin:0}p{margin:6px 0}.dim{color:var(--dim);font-size:14px}
+button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 15px;min-height:42px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--go);color:var(--go)}#play{background:var(--go);border-color:var(--go);color:var(--on);font-weight:700;min-width:110px}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--cool);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}label{display:inline-flex;gap:7px;align-items:center}input[type=range]{accent-color:var(--go);width:170px}input[type=checkbox]{accent-color:var(--go);width:18px;height:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+#song{display:flex;gap:4px}#song div{flex:1;min-width:0;border-radius:6px;background:var(--bg);border:1px solid var(--line);padding:6px 8px;font-size:14px;position:relative;overflow:hidden}#song i{position:absolute;inset:0 auto 0 0;width:0;background:var(--go);opacity:.28}#song .cur{border-color:var(--go);color:var(--go);font-weight:700}
+#now{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap}#chord{font-size:46px;font-weight:700;line-height:1.2;min-width:150px}#count{font-variant-numeric:tabular-nums}
+svg{display:block;width:100%;height:auto}svg text{fill:var(--ink);text-anchor:middle;font-size:14px}.ln{stroke:var(--line)}.bar{stroke:var(--dim)}.st{stroke:var(--dim);stroke-width:1.6}.bgd{fill:var(--card)}
+svg .fg{fill:var(--cool);font-size:12px}svg .cn{fill:var(--go);font-size:16px;font-weight:700}svg .good text{fill:var(--ok)!important;font-weight:700}.nt.me circle{stroke:var(--ok);stroke-width:5}#heard b{color:var(--ok)}svg .hit text{fill:var(--go);font-weight:700}#cur{stroke:var(--go);stroke-width:2.5}
+.nt circle{fill:none;stroke:var(--line)}.nt text{fill:var(--dim)}.nt.s circle{stroke:var(--dim)}.nt.s text{fill:var(--ink)}.nt.c circle{fill:var(--go);stroke:var(--go)}.nt.c text{fill:var(--on);font-weight:700}.nt.k circle{stroke:var(--cool);stroke-width:4}
+#lamp{display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--line)}#lamp.on{background:var(--go)}ul{padding-left:20px;margin:6px 0}li{margin:5px 0}a{color:var(--cool)}summary{cursor:pointer;font-weight:600}
+</style></head><body><main>
+<h1>一个人的乐队</h1><p class="dim">点“开始”，数四下，跟着弹。不打分，弹错也不会停。</p>
+<div class="row" id="styles" role="group" aria-label="风格"></div>
+<div class="row" id="modes" role="group" aria-label="练什么"></div>
+<div class="row"><button id="play">开始</button>
+<label>速度 <input type="range" id="bpm"><span id="bpmv" style="min-width:3ch"></span></label>
+<label>示范 <select id="demo"><option value="on">每遍都弹</option><option value="turn">它弹一遍，我弹一遍</option><option value="off">不弹，我来</option></select></label>
+<label><input type="checkbox" id="pD" checked>鼓</label><label><input type="checkbox" id="pB" checked>贝斯</label><label><input type="checkbox" id="pG" checked>伴奏和弦</label></div>
+<div class="row"><button id="ear" aria-pressed="false">听我弹</button><select id="rdev" aria-label="吉他输入" hidden></select>
+<div id="lev" hidden style="height:8px;width:90px;background:var(--line);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:0;background:var(--go)"></i></div>
+<label id="waitL" hidden><input type="checkbox" id="wait">等我弹对再走</label><span id="heard" role="status"></span></div><p id="earT" class="dim" hidden></p>
+<section class="card"><div id="song" hidden></div><div id="now"><span id="chord"></span><span id="next" class="dim"></span><span id="count" class="dim"></span><span id="turn" role="status"></span></div>
+<div id="view"></div><p id="tip"></p>
+<label id="hintL" hidden>显示 <select id="hint"><option value="both">两种都看</option><option value="scale">只看五声音阶</option><option value="chord">只看和弦音</option></select></label></section>
+<details class="card"><summary>THR10II 音色怎么调</summary><ul id="tone"></ul>
+<div id="delay"><div class="row"><span id="lamp"></span><label>延迟 <select id="dly"><option value="0.75">附点八分（更有流动感）</option><option value="1">四分音符（最好跟）</option></select></label><b id="ms"></b></div><p class="dim">说明书没写 TAP 按的是哪种时值。按完弹一个短音，听回声是不是和灯一样快；不一样，就改用四分音符，或在 THR Remote 里调。</p></div></details>
+<details class="card" id="mine"><summary>弹我自己的歌：放慢、循环</summary>
+<p>选一个你电脑里的音频文件，可以放慢但不变调，也可以循环一小段。文件只在这台电脑上播放，不上传。</p>
+<div class="row"><input type="file" id="file" accept="audio/*" aria-label="选择音频文件"></div><p id="err" role="alert"></p>
+<div id="player" hidden><audio id="au"></audio><div class="row"><button id="apl">播放</button><input type="range" id="pos" min="0" step="0.05" value="0" style="flex:1;min-width:180px" aria-label="播放位置"><span id="time"></span></div>
+<div class="row"><label>速度 <select id="rate"><option value="0.5">50%</option><option value="0.65">65%</option><option value="0.8">80%</option><option value="1" selected>原速</option></select></label><button id="tail">跳到结尾前 45 秒</button><button id="lset">从这里开始循环</button><span id="lp" class="dim">没有循环</span></div></div>
+<p><b>《манго нектар》</b>（corn wave）：<a href="https://music.apple.com/us/album/%D0%BC%D0%B0%D0%BD%D0%B3%D0%BE-%D0%BD%D0%B5%D0%BA%D1%82%D0%B0%D1%80/1840131690?i=1840131691" target="_blank" rel="noopener">听正版</a> · <a href="https://www.songsterr.com/a/wsa/corn-wave-tab-s909515" target="_blank" rel="noopener">看六线谱</a>。网友的谱里，节奏吉他用的就是上面“两个和弦”里的 A5 和 G5，标准调弦，约 130 拍。</p></details>
+<details class="card" id="recd"><summary>录我的吉他</summary>
+<p>点一下开始录，再点一下停。录音留在这个页面里，不上传；关掉页面就没了，想留就下载。</p>
+<div class="row"><button id="rec">开始录音</button><span id="rt" role="status"></span></div>
+<div id="take" hidden class="row"><audio id="ra" controls></audio><label><input type="checkbox" id="rl">循环</label><a id="dl">下载 WAV</a></div>
+<p class="dim">用 USB 接 THR10II 时，在上面的输入里选它，录到的是音箱直接送出的声音，不经过麦克风。平时录到的应该是带音箱音色和效果的声音；想录没加效果的干声，要在 THR Remote 里切换。[GUITAR] 音量旋钮不影响 USB 录音。用 Mac 麦克风录时，伴奏也会被录进去。</p></details>
+<p class="dim">曲子都是为这个页面新写的。音色：MuseScore MS Basic（MIT 许可，S. Christian Collins、Frank Wen 等）。空格键可以开始和停止。</p>
+</main><script>
+const SND=/*SOUNDS*/;
+/*MUSIC*/
+const DSP=(()=>{
+/*DSP*/
+return{yin,chroma,rms,noteName};})(),{yin,chroma,rms,noteName}=DSP;
+/*EAR*/
+const $=i=>document.getElementById(i);
+let style='post',mode='song',bpm=80,ctx,B={},bus={},playing=false,timer,evs=[],ptr=0,base=0,t0=0,b0=0,loop=0,view='',raf,gen=0,live=[],q=[];
+const S=()=>ST[style],barsPerSec=()=>S().sec||S().len;
+const sec=i=>{if(mode!=='song')return{m:mode,d:S().modes[mode].drum,b:S().modes[mode].bass,i:0};const L=S().song,k=i%L.length,x=L[k],m=S().modes[x[0]];return{m:x[0],d:x[2]||m.drum,b:x[3]||m.bass,i:k,name:x[1]};};
+const swing=b=>{if(!S().swing)return b;const f=Math.floor(b),r=b-f;return f+(r<=.5?r*4/3:2/3+(r-.5)*2/3);};
+function demoOn(i){const v=$('demo').value;return v==='on'||v==='turn'&&(mode==='song'?Math.floor(i/S().song.length):i)%2===0;}
+// 一段（8 小节）里的全部声音事件
+function build(i){const s=S(),c=sec(i),m=s.modes[c.m],N=barsPerSec(),E=[],P=(b,k,...a)=>E.push([swing(b),k,...a]);
+ for(let b=0;b<N;b++){const cb=b%s.len,o=b*4,p=b/(N-1);
+  const dr=D[c.d](b,N,p);for(const k in dr)dr[k].forEach(([t,v])=>P(o+t,'D','d_'+k,v));
+  if(c.b==='long')P(o,'B',s.bass[cb],.55,3.8);if(c.b==='eight')for(let k=0;k<8;k++)P(o+k*.5,'B',s.bass[cb],(c.d==='build'?.45+.4*p:.8)*(k%2?.8:1),.48);
+  if(c.b==='line')for(let k=0;k<8;k++)P(o+k*.5,'B',s.line[cb*8+k],k%2?.72:.9,.48);
+  if(c.b==='walk')for(let k=0;k<4;k++)P(o+k,'U',s.walk[b*4+k],.8,.95);
+  if(m.back==='ep')[[0,1.3],[1.5,.4]].forEach(([t,d])=>s.ep[cb].forEach(n=>P(o+t,'G','ep',n,.4,d)));}
+ const lay=(tr,snd,kind,g)=>{for(let r=0;r<N/s.len;r++)tr.forEach(n=>{const o=r*s.len*4+n[0],k=OPEN[n[1]]+n[2];
+  if(n[5])for(let j=0;j<n[3]*4;j++)P(o+j*.25,kind,snd,k,g*(j%4?.62:.85),.3);
+  else P(o,kind,snd,k,g*(n[0]%2?.85:1),snd==='clean'||snd==='chorus'&&tr!==cwChd?Math.max(n[3],1.6):n[3]*.97,n[1]);});};
+ if(m.back&&m.back!=='ep'){const k=s.modes[m.back];lay(k.t,k.snd,'G',style==='post'?(c.d==='full'?.5:.42):.28);}
+ if(m.t)lay(m.t,m.snd,'L',.8);
+ return E.sort((a,b)=>a[0]-b[0]);}
+async function init(){ctx=new AudioContext({latencyHint:'interactive'});
+ await Promise.all(Object.keys(SND).map(async k=>{const s=atob(SND[k]),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);B[k]=await ctx.decodeAudioData(u.buffer);}));graph(ctx);}
+function graph(ctx){
+ const G=(v,d)=>{const g=ctx.createGain();g.gain.value=v;if(d)g.connect(d);return g;},F=(t,f,d,q)=>{const x=ctx.createBiquadFilter();x.type=t;x.frequency.value=f;if(q)x.Q.value=q;x.connect(d);return x;};
+ const lim=ctx.createDynamicsCompressor();lim.threshold.value=-10;lim.ratio.value=6;lim.attack.value=.004;lim.release.value=.2;lim.connect(ctx.destination);const out=G(.7,lim);bus.out=out;
+ const ir=ctx.createBuffer(2,ctx.sampleRate*2.6,ctx.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let l=0;for(let i=0;i<d.length;i++){l+=.35*((Math.random()*2-1)-l);d[i]=l*Math.pow(1-i/d.length,3.2);}}
+ const rev=ctx.createConvolver();rev.buffer=ir;rev.connect(G(.55,out));bus.rev=rev;
+ const dl=ctx.createDelay(2);bus.dl=dl;const fb=G(.38,dl);F('lowpass',2600,fb).connect(fb);const lp=F('lowpass',2800,out);dl.connect(lp);dl.connect(fb);dl.connect(G(.4,rev));
+ const drive=(k,d)=>{const w=ctx.createWaveShaper(),c=new Float32Array(2049);for(let i=0;i<2049;i++)c[i]=Math.tanh(k*(i/1024-1))/Math.tanh(k);w.curve=c;w.oversample='4x';w.connect(d);return w;};
+ const voice=(g,dly,rv,dr,cho,lpf=5200)=>{const o=G(g,out);o.connect(G(dly,dl));o.connect(G(rv,rev));let n=F('lowpass',lpf,o,.6);
+  if(cho){const d=ctx.createDelay(.05);d.delayTime.value=.014;const L=ctx.createOscillator(),a=G(.003,d.delayTime);L.frequency.value=.7;L.connect(a);L.start();d.connect(G(.7,n));const i=G(1,n);i.connect(d);n=i;}
+  if(dr)n=drive(dr,n);return F('highpass',dr?110:75,n);};
+ Object.assign(bus,{clean:voice(.8,.25,.35),echo:voice(.85,.55,.45,1.5),loud:voice(.42,.4,.5,7,0,4300),jazz:voice(.9,0,.18,0,0,3000),ep:voice(.55,0,.2),crunch:voice(.34,0,.15,6,0,4200),chorus:voice(.75,.15,.3,0,1),lead:voice(.5,.3,.3,4,0,4500)});
+ bus.drum=G(.75,out);bus.drum.connect(G(.16,rev));bus.bass=G(.62,out);setDelay();}
+function setDelay(){const d=+$('dly').value*60/bpm;$('ms').textContent=Math.round(d*1000)+' 毫秒';if(bus.dl)bus.dl.delayTime.setTargetAtTime(d,ctx.currentTime,.03);}
+const samp={};function pick(p,k){if(!samp[p])samp[p]=Object.keys(SND).filter(x=>x.startsWith(p)).map(x=>+x.slice(2));const n=samp[p].reduce((a,b)=>Math.abs(b-k)<Math.abs(a-k)?b:a);return[B[p+n],Math.pow(2,(k-n)/12)];}
+function voiceAt(buf,rate,t,g,dur,to,ctx_){const c=ctx_||ctx,s=c.createBufferSource(),a=c.createGain();s.buffer=buf;s.playbackRate.value=rate;a.gain.setValueAtTime(g,t);if(dur){a.gain.setValueAtTime(g,t+dur);a.gain.exponentialRampToValueAtTime(.0008,t+dur+.09);}s.connect(a);a.connect(to);s.start(t);if(dur)s.stop(t+dur+.1);const r={s,a,t};live.push(r);s.onended=()=>{live=live.filter(x=>x!==r);};return r;}
+function fire(e,t,i,c){const sp=60/bpm,[,k,a,b,d,f]=e;
+ if(k==='D'){if($('pD').checked)voiceAt(B[a],1,t,b*(a==='d_crash'||a==='d_ride'?.5:a==='d_hat'?.45:1),0,bus.drum,c);}
+ else if(k==='B'||k==='U'){if($('pB').checked){const[x,r]=pick(k==='B'?'b_':'u_',a);voiceAt(x,r,t,b*.8,d*sp,bus.bass,c);}}
+ else{if(k==='G'&&!$('pG').checked||k==='L'&&!demoOn(i))return;const[x,r]=pick(a==='jazz'?'j_':a==='ep'?'e_':'g_',b);voiceAt(x,r,t,d*.55,f*sp,bus[a],c);}}
+const timeOf=b=>t0+(b-b0)*60/bpm,beatAt=t=>b0+(t-t0)*bpm/60;
+function tick(){const h=ctx.currentTime+.15;for(;;){if(ptr>=evs.length){const L=barsPerSec()*4;if(timeOf(base+L)>h)break;base+=L;loop++;evs=build(loop);ptr=0;q.push([base,loop]);continue;}
+  const t=timeOf(base+evs[ptr][0]);if(t>h)break;fire(evs[ptr],Math.max(t,ctx.currentTime),loop);ptr++;}}
+function kill(){const n=ctx.currentTime;live.forEach(r=>{try{r.a.gain.cancelScheduledValues(n);r.a.gain.setTargetAtTime(0,n,.02);r.s.stop(n+.12);}catch(e){}});live=[];}
+async function start(){stopSong();used=new Set();streak=0;pass=-1;early=false;if(waitOn()){gen++;playing=waiting=true;wi=0;wPrev=ear?ear.id:-1;clearLit();$('play').textContent='停止';$('count').textContent='按谱弹，弹对就往前走';cursor(swing(TX.ks[0]));return;}waiting=false;const my=++gen;$('play').disabled=true;if(!ctx){$('play').textContent='载入音色…';await init();}await ctx.resume();$('play').disabled=false;if(my!==gen)return;
+ playing=true;$('play').textContent='停止';loop=0;base=0;ptr=0;evs=build(0);q=[[0,0]];t0=ctx.currentTime+.15;b0=-4;for(let i=0;i<4;i++)voiceAt(B.d_stick,1,timeOf(i-4),.7,0,bus.drum);timer=setInterval(tick,25);tick();cancelAnimationFrame(raf);frame();}
+function stop(){gen++;playing=waiting=false;clearInterval(timer);if(ctx)kill();cancelAnimationFrame(raf);$('play').textContent='开始';$('play').disabled=false;draw(0,true);info(0,0);$('count').textContent='';$('turn').textContent='';$('lamp').className='';streak=0;}
+// ---- 谱面 ----
+const pc=m=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][m%12];
+let TX=null;
+function tab(tr){const s=S(),per=innerWidth<720?2:4,rows=s.len/per,W=per===4?1040:520,bw=(W-34)/per,H=164;let o='',hits=[];
+ for(let r=0;r<rows;r++){const y0=r*H+34;for(let k=0;k<6;k++)o+='<line class="ln" x1="30" x2="'+(W-2)+'" y1="'+(y0+k*16)+'" y2="'+(y0+k*16)+'"/>';
+  'EBGDAE'.split('').forEach((c,k)=>o+='<text x="14" y="'+(y0+k*16+5)+'" style="font-size:12px">'+c+'</text>');
+  for(let b=0;b<=per;b++)o+='<line class="bar" x1="'+(30+b*bw)+'" x2="'+(30+b*bw)+'" y1="'+y0+'" y2="'+(y0+80)+'"/>';
+  for(let b=0;b<per;b++)o+='<text class="cn" x="'+(34+b*bw)+'" y="'+(y0-16)+'" style="text-anchor:start">'+s.chords[r*per+b]+'</text>';}
+ const X=b=>{const B=b/4,r=Math.min(rows-1,Math.floor(B/per));return[30+(B-r*per)*bw+ (18-18*((b%4)/4)*.6),r*H+34];};
+ const g={};tr.forEach(n=>(g[n[0]]=g[n[0]]||[]).push(n));const ks=Object.keys(g).map(Number).sort((a,b)=>a-b);
+ ks.forEach((t,i)=>{const[x,y]=X(t),N=g[t],d=N[0][3],yb=y+112;let z='<g id="h'+i+'">';N.forEach(n=>{const yy=y+(n[1]-1)*16;z+='<rect class="bgd" x="'+(x-9)+'" y="'+(yy-8)+'" width="18" height="16"/><text x="'+x+'" y="'+(yy+5)+'">'+n[2]+'</text>';});
+  z+='</g>';const f=N.map(n=>n[4]).filter(v=>v);if(f.length)z+='<text class="fg" x="'+x+'" y="'+(yb+18)+'">'+[...N].sort((a,b)=>b[1]-a[1]).map(n=>n[4]).filter(v=>v).join('/')+'</text>';
+  if(d<4)z+='<line class="st" x1="'+x+'" x2="'+x+'" y1="'+(y+(d>=2?100:90))+'" y2="'+yb+'"/>';
+  if(d===.5||d===.25){const nx=ks[i+1],pv=ks[i-1];if(nx!==undefined&&t%1===0&&g[nx][0][3]===.5&&nx===t+.5)z+='<line class="st" style="stroke-width:4" x1="'+x+'" x2="'+X(nx)[0]+'" y1="'+yb+'" y2="'+yb+'"/>';else if(!(t%1===.5&&pv===t-.5&&g[pv][0][3]===.5))z+='<path class="st" fill="none" d="M'+x+' '+yb+'q8 -4 6 -13"/>';}
+  if(d===1.5||d===3)z+='<circle cx="'+(x+7)+'" cy="'+(yb-4)+'" r="2" fill="#9aa5b1"/>';
+  if(N[0][5])for(let k=0;k<3;k++)z+='<line class="st" style="stroke-width:2.5" x1="'+(x-7)+'" x2="'+(x+7)+'" y1="'+(yb-1-k*4)+'" y2="'+(yb-5-k*4)+'"/>';
+  o+=z;hits.push([t,t+d]);});
+ $('view').innerHTML='<svg viewBox="0 0 '+W+' '+(rows*H)+'" role="img" aria-label="六线谱"><line id="cur" visibility="hidden"/>'+o+'</svg><p class="dim" style="margin:0">线上的数字是品，最上面是最细的弦；下面蓝色数字是左手手指（1 食指到 4 小指）。</p>';
+ TX={X,hits,ks,g};lit=new Set();}
+function board(){const s=S(),[a,b]=s.fr,n=b-a+1,W=900,cw=(W-50)/n;let o='';for(let k=1;k<=6;k++)o+='<line class="ln" x1="40" x2="'+W+'" y1="'+(k*38)+'" y2="'+(k*38)+'"/><text x="16" y="'+(k*38+5)+'">'+k+' 弦</text>';
+ for(let f=0;f<=n;f++)o+='<line class="bar" x1="'+(40+f*cw)+'" x2="'+(40+f*cw)+'" y1="38" y2="228"/>';for(let f=0;f<n;f++)o+='<text x="'+(40+(f+.5)*cw)+'" y="258">'+(a+f)+' 品</text>';
+ for(let k=1;k<=6;k++)for(let f=0;f<n;f++){const p=(OPEN[k]+a+f)%12;o+='<g class="nt" data-p="'+p+'" data-m="'+(OPEN[k]+a+f)+'"><circle cx="'+(40+(f+.5)*cw)+'" cy="'+(k*38)+'" r="16" style="fill-opacity:1"/><text x="'+(40+(f+.5)*cw)+'" y="'+(k*38+5)+'">'+pc(p)+'</text></g>';}
+ $('view').innerHTML='<svg viewBox="0 0 '+(W+4)+' 268" role="img" aria-label="指板">'+o+'</svg><p class="dim" style="margin:0">橙色实心：当前和弦里的音，适合停住。空心圈：'+s.scaleName+'里的其他音，适合经过。'+(s.key?'蓝边：E7 的 G♯。':'')+'</p>';TX=null;}
+function light(cb){const s=S(),h=$('hint').value;document.querySelectorAll('.nt').forEach(g=>{const p=+g.dataset.p,c=h!=='scale'&&s.tones[cb].includes(p),sc=h!=='chord'&&s.scale.includes(p);g.setAttribute('class','nt'+(c?' c':sc?' s':'')+(c&&s.key&&s.key[cb]===p?' k':''));g.style.display=c||sc?'':'none';});}
+function draw(i,force){const m=sec(i).m,k=style+m+(innerWidth<720);if(k===view&&!force)return;view=k;const M=S().modes[m];M.t?tab(M.t):(board(),light(0));$('hintL').hidden=!!M.t;$('tip').textContent=M.tip;}
+function info(i,bar){const s=S(),N=barsPerSec(),cb=bar%s.len,c=sec(i);$('chord').textContent=s.chords[cb];$('next').textContent='下一小节 '+s.chords[(cb+1)%s.len];
+ if(mode==='song'){const L=s.song;$('count').textContent=playing?'还有 '+(N-bar)+' 小节进入“'+L[(c.i+1)%L.length][1]+'”':'';}else $('count').textContent=playing?'第 '+(i+1)+' 遍':'';
+ document.querySelectorAll('#song div').forEach((d,k)=>d.className=k===c.i?'cur':'');
+ $('turn').textContent=playing&&s.modes[c.m].t&&$('demo').value!=='on'?(demoOn(i)?'听它弹':'轮到你弹'):'';}
+let lb='';
+function frame(){if(!playing)return;raf=requestAnimationFrame(frame);const lat=(ctx.outputLatency||ctx.baseLatency||0),b=beatAt(ctx.currentTime-lat);
+ const dv=+$('dly').value,ph=((b%dv)+dv)%dv;$('lamp').className=ph*60/bpm<.1?'on':'';
+ if(b<0){$('count').textContent='预备 '+(4+Math.floor(b)+1>0?Math.min(4,5+Math.floor(b)):1);return;}
+ while(q.length>1&&b>=q[1][0])q.shift();const[bs,i]=q[0],N=barsPerSec()*4,r=Math.min(N-.001,Math.max(0,b-bs)),bar=Math.floor(r/4),s=S(),key=i+'/'+bar+$('hint').value+$('demo').value;
+ draw(i);if(key!==lb){lb=key;info(i,bar);if(!TX)light(bar%s.len);}
+ document.querySelectorAll('#song i').forEach((e,k)=>e.style.width=k===sec(i).i?r/N*100+'%':'0');
+ if(TX){const x=r%(s.len*4);follow(x,i+'/'+Math.floor(r/(s.len*4)));const [cx,cy]=TX.X(x),c=$('cur');c.setAttribute('visibility','visible');for(const[a,v]of[['x1',cx],['x2',cx],['y1',cy-10],['y2',cy+90]])c.setAttribute(a,v);
+  TX.hits.forEach(([a,z],k)=>{const g=$('h'+k),on=x>=swing(a)&&x<swing(z);if(g.dataset.o!==String(on)){g.dataset.o=on;g.classList.toggle('hit',on);}});}}
+function press(id,v){document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));}
+function setMode(m){const was=playing;mode=m;stop();lb='';press('modes',m);$('song').hidden=m!=='song';$('song').innerHTML=S().song.map(x=>'<div><i></i>'+x[1]+'</div>').join('');draw(0,true);info(0,0);waitUI();if(was)start();}
+function setStyle(k){if(playing)stop();stopSong();style=k;mode='song';const s=S();bpm=s.bpm;$('bpm').min=s.lo;$('bpm').max=s.hi;$('bpm').value=bpm;$('bpmv').textContent=bpm;press('styles',k);
+ $('modes').replaceChildren(...[['song',style==='post'?'整首：从安静到爆发':'整首'],...Object.entries(s.modes).map(([a,b])=>[a,b.n])].map(([v,n])=>{const b=document.createElement('button');b.dataset.v=v;b.textContent=n;b.onclick=()=>setMode(v);return b;}));
+ $('tone').innerHTML=s.tone.map(x=>'<li>'+x+'</li>').join('');$('delay').hidden=k!=='post';setDelay();setMode(s.first||'song');}
+Object.entries(ST).forEach(([k,s])=>{const b=document.createElement('button');b.dataset.v=k;b.textContent=s.name;b.onclick=()=>setStyle(k);$('styles').append(b);});
+$('play').onclick=()=>playing?stop():start();
+$('bpm').oninput=()=>{const v=+$('bpm').value;if(playing&&!waiting){const n=ctx.currentTime+.15,b=beatAt(n);b0=b;t0=n;}bpm=v;$('bpmv').textContent=v;setDelay();};
+$('dly').onchange=setDelay;$('hint').onchange=()=>{if(!TX)light(0);};
+addEventListener('keydown',e=>{if(e.code==='Space'&&!/SELECT|INPUT|BUTTON|SUMMARY/.test(e.target.tagName)){e.preventDefault();$('play').click();}});
+let rw;addEventListener('resize',()=>{clearTimeout(rw);rw=setTimeout(()=>{if(!waiting)draw(playing?q[0][1]:0);},150);});
+// ---- 放自己的音频 ----
+const au=$('au');let la=null,lz=null,url;
+const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+function stopSong(){if(!au.paused)au.pause();}
+$('file').onchange=()=>{const f=$('file').files[0];if(!f)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);la=lz=null;$('err').textContent='';au.src=url;au.preservesPitch=true;au.playbackRate=+$('rate').value;loopTxt();};
+au.onloadedmetadata=()=>{$('player').hidden=false;$('pos').max=au.duration;au.playbackRate=+$('rate').value;};
+au.onerror=()=>{$('player').hidden=true;$('err').textContent='这个文件打不开。可能是流媒体加密的下载文件，请换成 MP3、M4A 或 WAV。';};
+au.onplay=()=>{if(playing)stop();$('apl').textContent='暂停';watch();};au.onpause=()=>$('apl').textContent='播放';
+function watch(){if(la!==null&&lz!==null&&(au.currentTime>=lz||au.currentTime<la-.3))au.currentTime=la;$('pos').value=au.currentTime;$('time').textContent=mmss(au.currentTime)+' / '+mmss(au.duration||0);if(!au.paused)requestAnimationFrame(watch);}
+au.onended=()=>{if(la!==null&&lz!==null){au.currentTime=la;au.play();}};
+$('apl').onclick=()=>au.paused?au.play():au.pause();$('pos').oninput=()=>{const t=+$('pos').value;if(la!==null&&(t<la||lz!==null&&t>lz)){la=lz=null;loopTxt();}au.currentTime=t;watch();};
+$('rate').onchange=()=>au.playbackRate=+$('rate').value;
+function loopTxt(){$('lp').textContent=la===null?'没有循环':lz===null?'从 '+mmss(la)+' 开始，再按一次定终点':'循环 '+mmss(la)+' 到 '+mmss(lz);$('lset').textContent=la===null?'从这里开始循环':lz===null?'到这里为止':'取消循环';}
+$('lset').onclick=()=>{const t=au.currentTime;if(la===null)la=t;else if(lz===null){if(t>la+.5)lz=t;else la=t;}else la=lz=null;loopTxt();};
+$('tail').onclick=()=>{la=lz=null;loopTxt();au.currentTime=Math.max(0,au.duration-45);au.play();};
+// ---- 录音：不压缩，关掉浏览器的降噪、回声消除和自动增益 ----
+let rc=null,an=null,abuf=null,rs=null,rn=null,chunks=[],frames=0,recOn=false,rurl,busyR=false;
+async function openIn(id,auto=true){rs?.getTracks().forEach(t=>t.stop());rs=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2}}});
+ const tr=rs.getAudioTracks()[0];tr.onended=()=>{if(recOn)endRec();$('rt').textContent='声音输入断开了，请检查连接。';};
+ if(!rc)rc=new AudioContext();
+ await rc.resume();rn?.disconnect();rn=rc.createScriptProcessor(4096,2,2);rn.onaudioprocess=e=>{const c=[0,1].map(k=>e.inputBuffer.getChannelData(k).slice());let m=0;for(const v of c[0])m=Math.max(m,Math.abs(v));$('lev').firstElementChild.style.width=Math.min(100,Math.max(0,100+20*Math.log10(m+1e-5)*1.6))+'%';
+  if(recOn){chunks.push(c);frames+=c[0].length;$('rt').textContent='正在录 '+mmss(frames/rc.sampleRate);if(frames>rc.sampleRate*600)endRec();}};
+ const so=rc.createMediaStreamSource(rs);an=rc.createAnalyser();an.fftSize=16384;abuf=new Float32Array(16384);so.connect(an);so.connect(rn);rn.connect(rc.destination);
+ const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'),cur=tr.getSettings().deviceId;$('rdev').replaceChildren(...ds.map(d=>{const o=new Option(d.label||'输入',d.deviceId);o.selected=d.deviceId===cur;return o;}));$('rdev').hidden=false;$('lev').hidden=false;const th=ds.find(d=>/THR/i.test(d.label));if(auto&&!id&&th&&th.deviceId!==cur)return openIn(th.deviceId,false);hintIn();}
+function wav(){const n=Math.max(...chunks.map(c=>c.length)),b=new DataView(new ArrayBuffer(44+frames*n*3)),sr=rc.sampleRate,w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');b.setUint32(4,36+frames*n*3,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,n,true);b.setUint32(24,sr,true);b.setUint32(28,sr*n*3,true);b.setUint16(32,n*3,true);b.setUint16(34,24,true);w(36,'data');b.setUint32(40,frames*n*3,true);
+ let o=44;for(const c of chunks)for(let i=0;i<c[0].length;i++)for(let k=0;k<n;k++){const v=Math.round(Math.max(-1,Math.min(1,(c[k]||c[0])[i]))*8388607);b.setUint16(o,v&65535,true);b.setInt8(o+2,v>>16);o+=3;}return new Blob([b],{type:'audio/wav'});}
+function endRec(){recOn=false;$('rec').textContent='重新录一段';$('rdev').disabled=false;if(!frames){$('rt').textContent='没有录到声音，再试一次。';return;}if(rurl)URL.revokeObjectURL(rurl);rurl=URL.createObjectURL(wav());$('ra').src=rurl;$('dl').href=rurl;$('dl').download='my-guitar.wav';$('take').hidden=false;$('rt').textContent='录了 '+mmss(frames/rc.sampleRate);chunks=[];}
+function recErr(e,at='rt'){$(at).textContent=e.name==='NotAllowedError'?'没有拿到麦克风权限。请在 Chrome 地址栏左侧允许麦克风，并在“系统设置 → 隐私与安全性 → 麦克风”里打开 Chrome。':'打不开声音输入（'+(e.name||'不支持')+'）。请检查连接后再试。';}
+$('rec').onclick=async()=>{if(busyR)return;if(recOn)return endRec();busyR=true;try{if(!rs||rs.getAudioTracks()[0].readyState!=='live')await openIn();$('ra').pause();chunks=[];frames=0;recOn=true;$('rdev').disabled=true;$('rec').textContent='停止录音';}catch(e){rs=null;recErr(e);}busyR=false;};
+$('rdev').onchange=async()=>{try{await openIn($('rdev').value);calib();}catch(e){earErr(e);}};
+$('rl').onchange=()=>$('ra').loop=$('rl').checked;
+// ---- 听我弹 ----
+let ear=null,earOn=false,noise=null,nT=0,used=new Set(),lit=new Set(),streak=0,wi=0,wPrev=-1,meT;
+const nowS=()=>performance.now()/1000;
+function calib(){ear=null;noise=[];nT=nowS()+1.2;$('heard').textContent='先安静 1 秒…';}
+function earErr(e){$('earT').hidden=false;recErr(e,'earT');}
+function hintIn(){if(!earOn)return;const t=$('rdev').selectedOptions[0]?.text||'';$('earT').hidden=false;$('earT').textContent=/THR/i.test(t)?'听的是 THR10II 直接送来的声音。弹对的音会变绿，没弹对不扣分。':'正在用麦克风听。请戴耳机听伴奏，不然伴奏也会被当成你弹的；或者勾上“等我弹对再走”，那时没有伴奏。';}
+const waitOn=()=>earOn&&$('wait').checked&&!!TX&&mode!=='song';
+function waitUI(){$('waitL').hidden=!earOn||mode==='song'||!S().modes[mode]?.t;}
+$('ear').onclick=async()=>{if(earOn){earOn=false;ear=noise=null;$('ear').setAttribute('aria-pressed','false');$('heard').textContent='';$('earT').hidden=true;waitUI();if(playing)stop();$('demo').value='on';if(!recOn){rs?.getTracks().forEach(t=>t.stop());rs=null;an=null;$('rdev').hidden=$('lev').hidden=true;}return;}
+ $('ear').disabled=true;try{if(playing)stop();if(!rs||rs.getAudioTracks()[0].readyState!=='live')await openIn();earOn=true;$('ear').setAttribute('aria-pressed','true');$('demo').value='off';hintIn();waitUI();calib();listen();}catch(e){rs=null;earErr(e);}$('ear').disabled=false;};
+$('wait').onchange=()=>{if(playing)stop();};
+function listen(){if(!earOn)return;requestAnimationFrame(listen);if(!an)return;an.getFloatTimeDomainData(abuf);const t=nowS();
+ if(noise){noise.push(rms(abuf,15360,16384));if(t<nT)return;noise.sort((a,b)=>a-b);ear=new Ear(rc.sampleRate,Math.max(.0008,noise[Math.floor(noise.length*.8)]*3));noise=null;$('heard').textContent='好了，弹吧。';return;}
+ const x=ear&&ear.push(abuf,t);if(x)got(x);}
+// 现在听到的是第几拍（和画面用同一把尺）
+const beatNow=()=>beatAt(ctx.currentTime-(ctx.outputLatency||ctx.baseLatency||0));
+const keysOf=k=>TX.g[k].map(n=>OPEN[n[1]]+n[2]);
+const rivals=()=>TX.ks.map(k=>[...new Set(keysOf(k).map(x=>x%12))]);
+function mark(i){lit.add(i);$('h'+i)?.classList.add('good');streak++;}
+function say(x){const m=x.y&&x.y.clear>.8?noteName(x.y.midi):'';$('heard').innerHTML=(m?'听到 '+m+'　':'')+(streak>1?'<b>连着亮了 '+streak+' 个</b>':'');}
+function got(x){if(used.has(x.id))return;
+ if(playing&&waiting){if(x.id!==wPrev&&matches(x,keysOf(TX.ks[wi]),rivals())){used.add(x.id);wPrev=x.id;mark(wi);say(x);wi++;if(wi>=TX.ks.length){wi=0;setTimeout(()=>{if(playing&&waiting)clearLit();},350);}cursor(swing(TX.ks[wi]));}else if(x.y||x.c)say(x);return;}
+ if(playing&&TX&&q.length){const sp=60/bpm,len=S().len*4,b=beatNow()-q[0][0]-(nowS()-x.t)/sp,r=b%len;let best=null;
+  TX.ks.forEach((k,i)=>{const n=TX.g[k][0],a=swing(k);if(lit.has(i))return;let d=Math.abs(r-a);if(i===0)d=Math.min(d,Math.abs(r-len));if(d*sp<.22||n[5]&&r>a&&r<a+n[3])(best=best||[]).push([d,i]);});
+  if(best)for(const[,i]of best.sort((a,b)=>a[0]-b[0]))if(matches(x,keysOf(TX.ks[i]),rivals())){used.add(x.id);if(i===0&&r>len/2)early=true;mark(i);break;}}
+ if(!TX&&x.y&&x.y.clear>.8){document.querySelectorAll('.nt').forEach(g=>g.classList.toggle('me',+g.dataset.m===x.y.midi));clearTimeout(meT);meT=setTimeout(()=>document.querySelectorAll('.nt.me').forEach(g=>g.classList.remove('me')),600);}
+ say(x);}
+let waiting=false,early=false,passed=-1,pass=-1;
+function clearLit(){lit.forEach(i=>$('h'+i)?.classList.remove('good'));lit=new Set();if(early&&!waiting){early=false;lit.add(0);$('h0')?.classList.add('good');}}
+function cursor(x){const[cx,cy]=TX.X(x),c=$('cur');c.setAttribute('visibility','visible');for(const[a,v]of[['x1',cx],['x2',cx],['y1',cy-10],['y2',cy+90]])c.setAttribute(a,v);}
+// 跟乐队时：一遍过去就重新开始亮；漏掉的音只让连击归零，不标红
+function follow(x,p){if(p!==pass){pass=p;passed=-1;clearLit();}if(!earOn)return;TX.ks.forEach((k,i)=>{if(i>passed&&(x-swing(k)-(TX.g[k][0][5]?TX.g[k][0][3]:0))*60/bpm>.45){passed=i;if(!lit.has(i))streak=0;}});}
+setStyle('cold');
+</script></body></html>
