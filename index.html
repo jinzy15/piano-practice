@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>钢琴练曲</title>
-<meta name="claude:search" content="钢琴练曲与读谱课：以《G 大调小步舞曲》为样板，排成每天约 30 分钟的课。看五线谱认音，逐句拆解和弦、乐句和动机并点着听，接电子琴弹完诊断音高、节奏和犹豫；有不计节奏的识谱关、认谱提速、听力，以及改写、爵士和声、吉他对应。另有下落音符对准 88 键的练习，可导入 MIDI 文件。深酒红色界面配象牙色谱面。">
+<meta name="claude:search" content="钢琴练曲与读谱课：以《G 大调小步舞曲》为样板，排成每天约 30 分钟的课。看五线谱认音，逐句拆解和弦、乐句和动机并点着听，接电子琴弹完诊断音高、节奏和犹豫；有不计节奏的识谱关、认谱提速、听力，以及改写、流行伴奏与弹唱、爵士和声、吉他对应。另有下落音符对准 88 键的练习，可导入 MIDI 文件。深酒红色界面配象牙色谱面。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{--bg:#21090f;--panel:#351019;--line:#5c2230;--ink:#fff6ee;--soft:#dcb9b3;--felt:#b3152f;--r:#86cdf5;--l:#ffb185;--bad:#ff5a5f;--ok:#fff6ee}
@@ -71,6 +71,8 @@ body.simple #stage{margin-top:12px}body.simple #play{min-width:150px;font-size:2
 #panel td{border-color:#d9bdb2;font-size:14px;padding:5px 3px}
 .map{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;font-size:14px}.map div{background:#e6cfc2;padding:6px 2px;border-radius:4px}.map .h{background:#f2b98c}.map .y{background:#1668a8;color:#fff}
 .spd2 div{background:#c9a69c}#panel .spd2 div:last-child{background:#b3152f}
+.chart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:8px}.cell{display:flex;gap:4px;flex-wrap:wrap}.les .cell button{flex:1;display:block;text-align:center;padding:10px 4px;border-radius:8px;background:#f3e4d8}.cell b{display:block;font-size:clamp(22px,2.6vw,36px);line-height:1.15}.cell small{font-size:14px;color:#75434c}.cell span{display:block;font-size:15px}.cell p{flex-basis:100%;margin:0 0 6px;text-align:center;font-size:17px}.les .now{background:#b3152f!important;color:#fff}.now small{color:#fff}.pt{font:600 22px "Songti SC","Noto Serif SC",serif;margin:8px 0 12px}.lyr{font-size:18px;margin:0 0 14px}#score .soft{color:#75434c}
+#panel .pg{table-layout:fixed;text-align:center}#panel .pg td:first-child{width:44px;text-align:left}#panel .pg td{padding:3px 0}#panel textarea,#panel input[type=text]{display:block;width:100%;font:16px/1.5 inherit;font-family:inherit;padding:8px;border:1px solid #c9a69c;border-radius:8px;background:#fffaf2;color:#23090f;margin:4px 0 10px}#panel input[type=number]{background:#fffaf2;color:#23090f;border-color:#c9a69c}
 .gds{display:flex;flex-wrap:wrap;gap:6px}.les .gd{text-align:center;padding:6px 2px}.gd b{display:block}
 .spd{display:flex;align-items:center;gap:8px}.les select{background:#fffaf2;color:#23090f;border-color:#c9a69c;color-scheme:light}.sys.dim{opacity:.32;cursor:pointer}.sys.dim .ch{pointer-events:none}
 #lesson{display:none}
@@ -460,7 +462,7 @@ function fitKeys(){ // 选能覆盖最多音的八度
   highBase=best('R',20,60);lowBase=best('L',12,48);
 }
 addEventListener('keydown',e=>{
-  if(e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]')||e.target.matches?.('input[type=number],select'))return;
+  if(e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]')||e.target.matches?.('input[type=number],input[type=text],textarea,select'))return;
   const ctl=e.target.matches?.('button:focus-visible,input');
   if(L.on){if(e.code=='Space'){if(ctl)return;e.preventDefault();if(!e.repeat)$('Lgo')?.click();return}
     if(e.code=='ArrowUp'||e.code=='ArrowDown'){if(isMake()&&L.sel!=null){e.preventDefault();move(e.code=='ArrowUp'?1:-1)}return}
@@ -473,7 +475,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{const p=down.get(e.code);if(p!=null){down.delete(e.code);release(p,'kbd')}});
 addEventListener('blur',()=>{for(const p of down.values())release(p,'kbd');down.clear()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(L.on){stopListen();panel()}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(L.on){stopListen();popStop();if(!pop.edit)panel()}}});
 
 /* ───────── 7. 画面 ───────── */
 const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,keys=[],kh=0;
@@ -683,7 +685,7 @@ const PH=[
  listen:[['第一次，在 D 大调',[21,24,'B']],['这一次，在 G 大调',[29,32,'B']],['只听最后的和弦',[29,32,'C']]]}
 ];
 const STEPS=[['read','认谱提速',4],['study','拆解',6],['gate','识谱关',5],['play','练手',8],['ear','听力',3],['ext','延伸',4]];
-const EXT=['make','jazz','guitar','jazz','make'],EXTN={make:'改写',jazz:'爵士',guitar:'吉他'};
+const EXT=['make','pop','guitar','pop','jazz'],EXTN={make:'改写',jazz:'爵士',guitar:'吉他',pop:'流行'};
 const DAYS=['第 1 天：1 到 8 小节','第 2 天：9 到 16 小节','第 3 天：17 到 24 小节','第 4 天：25 到 32 小节','第 5 天：全曲'];
 const L={on:false,day:0,step:'read',ph:0,rng:'one',bar:-1,hint:2,nc:false,hand:'R',ext:'make',rk:'one',wait:true,speed:50,fall:false,...store.get('lesson',{})};
 if(!STEPS.some(s=>s[0]==L.step))L.step='read';
@@ -733,7 +735,7 @@ function drawSys(ph,W,g,evs,opt){
           for(let k=top+2;k<=id;k+=2)s+=`<path class="st" d="M${x-g} ${Y(k,h)}h${g*2}" stroke-width="1.2"/>`;
           for(let k=top-10;k>=id;k-=2)s+=`<path class="st" d="M${x-g} ${Y(k,h)}h${g*2}" stroke-width="1.2"/>`;
           const now=seenA[key]??base;if(sp!=now||b==23&&h=='L'&&p==60)s+=gl(sp==1?'sh':'na',x-g*1.75,y);seenA[key]=sp;
-          s+=gl(e.d>=2?'hh':'hb',x-g*.59,y);if(e.d==3)s+=`<circle cx="${x+g*1.1}" cy="${y-(id%2==top%2?g*.5:0)}" r="${g*.2}"/>`;
+          s+=gl(e.d>=2?'hh':'hb',x-g*.59,y);if(e.d==3||e.d==1.5)s+=`<circle cx="${x+g*1.1}" cy="${y-(id%2==top%2?g*.5:0)}" r="${g*.2}"/>`;
           if(i==(up?0:e.ps.length-1)&&e.d<=3)s+=`<path class="st" d="M${sx} ${y}V${se}" stroke-width="1.5"/>`;
           const first=e.t%3==0&&!vi;
           if(opt.hint==2||opt.hint==1&&first&&i==0)s+=e.ps.length>1||two.has(b)&&h=='L'&&!vi?`<text class="nm" x="${x+g*(e.d==3?2:1.5)}" y="${y+5}">${NAMES[p%12]}</text>`:`<text class="nm" x="${x}" y="${up?y+g*.7+12:y-g*.7-3}">${NAMES[p%12]}</text>`;
@@ -742,7 +744,7 @@ function drawSys(ph,W,g,evs,opt){
         });}
     }
   }
-  const chs=opt.ch?CHORDS.filter(c=>c.b>=b0&&c.b<b0+4).map(c=>{const l=x0+(c.b-b0)*bw+c.o/3*bw+1;return `<div class="ch f${c.f}" style="left:${l/W*100}%;width:${(c.d/3*bw-2)/W*100}%"><button data-ch="${CHORDS.indexOf(c)}">${opt.alt?opt.alt(c):c.name}<small>${(x=>opt.alt?x.replace('6',''):x)(c.d/3*bw>86||c.rn.length<4?c.rn:c.rn.split(' ').at(-1))}</small></button></div>`}).join(''):'';
+  const chs=opt.ch?(opt.chords||CHORDS).filter(c=>c.b>=b0&&c.b<b0+4).map(c=>{const l=x0+(c.b-b0)*bw+c.o/3*bw+1;return `<div class="ch f${c.f}" style="left:${l/W*100}%;width:${(c.d/3*bw-2)/W*100}%"><button data-${opt.chords?'pc':'ch'}="${(opt.chords||CHORDS).indexOf(c)}">${opt.alt?opt.alt(c):c.name}<small>${(x=>opt.alt?x.replace('6',''):x)(c.d/3*bw>86||c.rn.length<4?c.rn:c.rn.split(' ').at(-1))}</small></button></div>`}).join(''):'';
   return `<div class="sys${opt.dim?' dim':''}" data-ph="${ph}">${chs}<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="第 ${b0+1} 到 ${b0+4} 小节五线谱">${o.join('')}<path class="cur" d="M0 ${y0-g*2}V${yB+g*5}" stroke="#d3122f" stroke-width="2" display="none"/></svg></div>`.replace('data-ph=',`data-x0="${x0}" data-bw="${bw}" data-g="${g}" data-ph=`);
 }
 let shown=[];
@@ -754,6 +756,7 @@ function sysList(){
 }
 function score5(){
   const el=$('score'),W=Math.max(600,el.clientWidth-24);shown=sysList();
+  if(isPop())return popDraw();
   if(L.step=='ear'&&!ear.open){el.innerHTML=`<p class="hide">${ear.q?'谱子先藏起来，用耳朵听。':'听力练习时看不到谱，答完一题才显示。'}</p>`;MIN.el=new Map;return}
   const opt={ch:['study','ext'].includes(L.step),hint:L.step=='gate'||L.step=='read'&&(quiz.cur||!quiz.n)?0:L.step=='read'||L.step=='ear'?2:L.hint,nc:L.nc&&L.step=='study'||isMake(),pick:isMake(),alt:L.step=='ext'&&L.ext=='jazz'?c=>jz(c).name:null};
   const availH=el.clientHeight-12,g=Math.max(7,Math.min(14,W/82,innerWidth>900?(availH/shown.length-(opt.ch?50:16))/21.7:12));
@@ -956,7 +959,7 @@ function tabSvg(W,x0,bw,g){const y=i=>14+(5-i)*15,o=[];for(let i=0;i<6;i++)o.pus
   for(let i=0;i<=4;i++)o.push(`<path d="M${x0+i*bw} ${y(5)}V${y(0)}" stroke="#23090f"/>`);
   for(const {n,s,f} of tabOf(song.notes.filter(n=>n.h=='R'&&n.b>>2==L.ph))){const x=x0+(n.b-L.ph*4)*bw+g*1.7+(n.t-n.b*3)/3*(bw-g*1.6);o.push(`<rect x="${x-8}" y="${y(s)-8}" width="16" height="16" fill="#fffaf2"/><text x="${x}" y="${y(s)+5}" text-anchor="middle" font-size="15" font-weight="600" fill="#b3152f">${f}</text>`)}
   return `<p style="margin:10px 0 0">右手旋律的六线谱（比钢琴低八度）</p><svg viewBox="0 0 ${W} 104" style="display:block;width:100%">${o.join('')}</svg>`}
-const extPick=()=>`<div class="btns">${seg('ext',L.ext,[['make','改写'],['jazz','爵士'],['guitar','吉他']])}</div>`;
+const extPick=()=>`<div class="btns">${seg('ext',L.ext,[['make','改写'],['pop','流行'],['jazz','爵士'],['guitar','吉他']])}</div>`;
 function guitarPanel(){const ns=[...new Set(inPh().map(c=>c.name))];
   return `<h3>同样的和弦，在吉他上</h3>${extPick()}${phPick()}<div class="btns"><button class="go" id="Lgo">听吉他伴奏加旋律</button></div><p>点一个和弦，琴键上会亮出吉他实际发出的音。红字是根音。</p><div class="gds">${ns.map(diagram).join('')}</div>
   <h4>斜杠和弦是什么</h4><p>G/B 还是 G 和弦，只是最低音换成 B。你平时按的 G 和 C 中间插一个 G/B，低音就变成 G、B、C，连起来很顺。这正是钢琴左手在做的事。</p>
@@ -970,7 +973,151 @@ function ctStart(){if(ct){ct=null;return panel()}stopListen();const g=L.ext=='gu
 const ctWant=()=>ct&&!ct.pc?ct.l[ct.i].ps.filter(p=>!ct.got.has(p)):[];
 const ctLine=()=>ct?`<p><b>第 ${ct.i+1} / ${ct.l.length} 个：${ct.l[ct.i].n}</b>　${ct.got.size} / ${ct.l[ct.i].ps.length} 个音</p>`:ctEnd?`<p>${ctEnd}</p>`:'';
 let ctEnd='';
-function ctKey(p){const c=ct.l[ct.i],k=ct.pc?p%12:p;if(!c.ps.includes(k))return 'bad';ct.got.add(k);if(ct.got.size==c.ps.length){ct.i++;ct.got=new Set;if(ct.i==ct.l.length){ct=null;ctEnd='这组和弦都弹完了。'}}panel();return 'ok'}
+function ctKey(p){const c=ct.l[ct.i],k=ct.pc?p%12:p;if(!c.ps.includes(k))return 'bad';ct.got.add(k);if(ct.got.size==c.ps.length){ct.i++;ct.got=new Set;if(ct.i==ct.l.length){ct=null;ctEnd=isPop()&&pop.tab=='mel'?'整首弹完了。':'这组和弦都弹完了。'}if(isPop()){if(pop.tab=='mel')popDraw();else popMark()}}panel();return 'ok'}
+
+/* ── 流行伴奏：看和弦谱、弹唱、弹旋律。内置的只有通用和弦进行和公版歌曲 ── */
+const QUAL={'':[0,4,7],m:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],M7:[0,4,7,11],m7:[0,3,7,10],'6':[0,4,7,9],m6:[0,3,7,9],sus4:[0,5,7],sus2:[0,2,7],'7sus4':[0,5,7,10],add9:[0,4,7,2],'9':[0,4,7,10,2],m9:[0,3,7,10,2],dim:[0,3,6],dim7:[0,3,6,9],m7b5:[0,3,6,10],aug:[0,4,8],'5':[0,7]};
+const FLAT=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'],SHARP=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const pcOf=(l,a)=>(PC[l.toLowerCase()]+(/[#♯]/.test(a||'')?1:/[b♭]/.test(a||'')?11:0))%12;
+function parseChord(s){const m=/^([A-G])([#b♯♭]?)([^/]*)(?:\/([A-G])([#b♯♭]?))?$/.exec(s);if(!m)return null;const q=m[3].replace(/^(maj|Maj|△)$/,'').replace(/^(min|-)(?=\d|$)/,'m').replace('Maj','maj').replace('♭','b');if(!(q in QUAL))return null;return {r:pcOf(m[1],m[2]),q,b:m[4]?pcOf(m[4],m[5]):null}}
+/* 一行和弦一行歌词。有 | 时每格一小节，格内可放多个和弦；没有 | 时每个和弦一小节 */
+function parseSheet(text){const bars=[],bad=[];
+  for(const raw of text.split('\n')){const line=raw.trim();if(!line)continue;const cells=line.includes('|')?line.split('|').map(c=>c.trim()).filter(Boolean):line.split(/\s+/),parsed=cells.map(c=>c.split(/\s+/).map(parseChord)),n=parsed.flat();
+    if(n.every(Boolean))parsed.forEach((cs,i)=>bars.push({cs,nl:i==0}));
+    else if(n.filter(Boolean).length*2>=n.length&&/[A-G]/.test(line))bad.push(...cells.flatMap(c=>c.split(/\s+/)).filter(c=>!parseChord(c)));
+    else if(bars.length){const st=bars.findLastIndex(b=>b.nl);(bars[st].line=(bars[st].line?bars[st].line+' ':'')+line)}}
+  return {bars,bad}}
+const GRACE=['g4/2 b4/.5 g4','b4/2 a4/1','g4/2 e4/1','d4/2 d4/1','g4/2 b4/.5 g4','b4/2 a4/1','d5/3','d5/2 b4/1','d5/1.5 b4/.5 d5 b4','g4/2 d4/1','e4/1.5 g4/.5 g4 e4','d4/2 d4/1','g4/2 b4/.5 g4','b4/2 a4/1','g4/3','g4/2 d4/1'];
+const POPS=[
+{id:'p1',title:'最常见的四个和弦',key:7,beats:4,bpm:72,text:'G D Em C',loop:4,tip:'I、V、vi、IV。大量流行歌的副歌就是这四个和弦反复。小步舞曲里你已经见过它们全部。'},
+{id:'p2',title:'从 Em 开始',key:7,beats:4,bpm:72,text:'Em C G D',loop:4,tip:'同样四个和弦，换成从 vi 开始，颜色马上变暗。'},
+{id:'p3',title:'老歌的走法',key:7,beats:4,bpm:76,text:'G Em C D',loop:4,tip:'I、vi、IV、V。五六十年代的情歌很爱用。最后的 D 会把你推回 G。'},
+{id:'grace',title:'Amazing Grace（公版）',key:7,beats:3,bpm:76,text:'G G C G\nG G D D\nG G C G\nEm D G G',loop:1,mel:GRACE,
+ ly:['ma-zing','grace! how','sweet the','sound, that','saved a','wretch like','me!','I','once was','lost, but','now am','found, was','blind, but','now I','see.',''],tip:'只有四个和弦的老歌，三拍子，弹唱和弹旋律都合适。第 1 小节前有一个弱起：歌词是 A，音是 D。'}];
+let pops=store.get('pops',[]);
+const pop=Object.assign({id:'p1',tab:'acc',near:true,pat:'hold',shift:0,lv:1,guide:true,bpm:{}},store.get('pop',{}));pop.run=null;pop.res=null;pop.cap=false;pop.edit=false;pop.draft={title:'',text:'',beats:4,bpm:76};
+const savePop=()=>store.set('pop',{id:pop.id,tab:pop.tab,near:pop.near,pat:pop.pat,shift:pop.shift,lv:pop.lv,guide:pop.guide,bpm:pop.bpm});
+const isPop=()=>L.step=='ext'&&L.ext=='pop';
+const popSong=()=>[...POPS,...pops].find(s=>s.id==pop.id)||POPS[0];
+const popBpm=()=>pop.bpm[popSong().id]||popSong().bpm;
+const popKeyPc=()=>(popSong().key+pop.shift+120)%12,nm12=pc=>([5,10,3,8,1].includes(popKeyPc())?FLAT:SHARP)[(pc+120)%12];
+const cName=c=>nm12(c.r+pop.shift)+c.q+(c.b!=null?'/'+nm12(c.b+pop.shift):'');
+const ROM=['I','♭II','II','♭III','III','IV','♯IV','V','♭VI','VI','♭VII','VII'];
+const cRom=c=>{const x=ROM[(c.r-popSong().key+12)%12];return (/^(m(?!aj)|dim)/.test(c.q)?x.toLowerCase():x)+(/7/.test(c.q)?'7':'')};
+/* 展开成按时间排好的和弦，并给出手型 */
+function popSeq(loops){const s=popSong(),{bars}=parseSheet(s.text),out=[];let prev=null;
+  for(let k=0;k<(loops||1);k++)bars.forEach((b,i)=>b.cs.forEach((c,j)=>{const len=s.beats/b.cs.length,v=voice(c,prev);prev=v.rh;out.push({c,i,t:(k*bars.length+i)*s.beats+j*len,len,...v})}));
+  return {bars,seq:out,beats:s.beats,end:(loops||1)*bars.length*s.beats}}
+function voice(c,prev){const r=(c.r+pop.shift+120)%12,iv=QUAL[c.q],use=iv.length>3?iv.slice(1,4):iv,pcs=use.map(x=>(r+x)%12),bp=(c.b!=null?c.b+pop.shift+120:r)%12,bass=bp+36<40?bp+48:bp+36;
+  const stack=k=>{const o=[];let p=-1;for(let i=0;i<pcs.length;i++){const pc=pcs[(i+k)%pcs.length];let q=pc+48;while(q<=p||!i&&q<55)q+=12;o.push(q);p=q}return o};
+  let rh=stack(0);
+  if(pop.near&&prev){let best=1e9;for(let k=0;k<pcs.length;k++)for(const sh of [-12,0]){const v=stack(k).map(x=>x+sh);if(v[0]<53||v.at(-1)>76)continue;const d=v.reduce((a,x,i)=>a+Math.abs(x-(prev[i]??prev.at(-1))),0)+Math.abs(v[0]-59)*.15;if(d<best){best=d;rh=v}}}
+  return {bass,rh,pcs:new Set(iv.map(x=>(r+x)%12)),must:new Set([...iv.filter(x=>x!=7||iv.length<3).map(x=>(r+x)%12).slice(0,3),bp])}}
+const PATS={hold:['按住一小节','最适合刚学会和弦的时候，也适合安静的开头。'],beat:['每拍一下','左手根音，右手跟拍子按和弦。主歌最常用。'],arp:['分解和弦','右手把和弦拆开，一个一个弹。适合慢歌。'],push:['流行切分','左手在第 2 拍后半拍抢先进来，右手落在第 2、4 拍。适合副歌。']};
+function patHits(pat,len){const L1=[],R1=[]; // [拍, 时长, 右手第几个音(-1 全部)]
+  if(pat=='push'&&len==4){L1.push([0,1.4],[1.5,.5],[2,2]);R1.push([1,.9,-1],[3,.9,-1])}
+  else if(pat=='beat'||pat=='push'){L1.push([0,Math.min(2,len)]);if(len==4)L1.push([2,2]);for(let b=len==3?1:0;b<len;b++)R1.push([b,.85,-1])}
+  else if(pat=='arp'){L1.push([0,len]);for(let b=0,i=0;b<len-.01;b+=.5,i++)R1.push([b,.9,[0,1,2,1][i%4]])}
+  else{L1.push([0,len]);R1.push([0,len,-1])}
+  return {L1,R1}}
+function patGrid(pat,beats){const h=patHits(pat,beats),n=beats*2,row=(t,a)=>`<tr><td>${t}</td>${Array.from({length:n},(_,i)=>`<td>${a.some(x=>x[0]==i/2)?'●':''}</td>`).join('')}</tr>`;return `<table class="pg"><tr><td></td>${Array.from({length:n},(_,i)=>`<td>${i%2?'和':i/2+1}</td>`).join('')}</tr>${row('右手',h.R1)}${row('左手',h.L1)}</table>`}
+const accNotes=(Q,pat)=>Q.seq.flatMap(x=>{const h=patHits(pat,x.len);return [...h.L1.map(([b,d])=>({t:x.t+b,d:d*.95,p:x.bass,h:'L'})),...h.R1.flatMap(([b,d,k])=>(k<0?x.rh:[x.rh[Math.min(k,x.rh.length-1)]]).map(p=>({t:x.t+b,d:d*.95,p,h:'R'})))]});
+function popMel(end){const s=popSong();if(!s.mel)return [];const o=[];s.mel.forEach((b,i)=>{let t=i*s.beats,d=1;for(const k of b.split(' ')){const [n,x]=k.split('/');if(x)d=+x;o.push({t,d,p:midiOf(n)+pop.shift,h:'R',i});t+=d}});if(end)o.pop();return o}
+/* 弹旋律：长音下面加和弦音，左手根音加五音 */
+function popArr(lv){const Q=popSeq(1),m=popMel(true),out=m.map(n=>({...n}));if(lv>=3)for(const n of m)if(n.d>=1.5){const c=Q.seq.findLast(x=>x.t<=n.t+.01);let k=0;for(let p=n.p-3;p>=n.p-10&&k<(n.d>=2?2:1);p--)if([...c.pcs].includes(p%12)&&p>=55){out.push({...n,p});k++;p-=2}}
+  if(lv>=2)for(const x of Q.seq){out.push({t:x.t,d:lv>=3?1:x.len,p:x.bass,h:'L'});if(lv>=3){const r=(x.c.r+pop.shift+120)%12;let f=x.bass+1;while(f%12!=(r+7)%12)f++;out.push({t:x.t+1,d:x.len-1,p:f,h:'L'})}}
+  return out.sort((a,b)=>a.t-b.t||a.p-b.p)}
+
+/* 跑拍子：试听，或者你来弹并检查换和弦准不准 */
+function popStart(kind){if(pop.run){popStop();return}
+  stopListen();audio();ct=null;ctEnd='';const s=popSong(),Q=popSeq(kind=='mel'?1:kind=='hear'?Math.min(2,s.loop||1):s.loop||1),pk=s.mel?popMel()[popMel().length-1]:null,auto=[];
+  if(kind=='hear')auto.push(...accNotes(Q,pop.pat));if(kind=='mel')auto.push(...popArr(pop.lv));
+  const g=kind=='hear'?pop.tab=='sing':kind=='play'&&pop.tab=='sing'&&pop.guide;if(g)auto.push(...popMel(true));
+  if(pk&&(g||kind=='mel'))auto.push({...pk,t:-1,d:.95});
+  auto.sort((a,b)=>a.t-b.t);pop.res=null;
+  pop.run={kind,Q,auto,ai:0,c:-s.beats-.01,last:performance.now(),click:-s.beats,bpm:popBpm(),pr:[],snap:0,cur:-1};
+  Q.seq.forEach(x=>{x.got=new Map});popDraw();panel()}
+function popStop(){if(!pop.run)return;silence();pop.run=null;popDraw();panel()}
+function popFrame(now){const R=pop.run;if(!R)return;const dt=Math.min(.1,(now-R.last)/1000);R.last=now;R.c+=dt*R.bpm/60;lastAct=now;const sec=R.bpm/60;
+  while(R.click<=R.c&&R.click<R.Q.end){if(R.kind=='play'||R.click<0)click(((R.click%R.Q.beats)+R.Q.beats)%R.Q.beats==0);R.click++}
+  while(R.ai<R.auto.length&&R.auto[R.ai].t<=R.c){const n=R.auto[R.ai++];autoOff(n.p);autoOn(n)}
+  for(const [p,x] of autoSounding)if(x.n.t+x.n.d<=R.c)autoOff(p);
+  // 进入每个和弦前 0.3 秒，记下还按着的共同音
+  while(R.snap<R.Q.seq.length&&R.Q.seq[R.snap].t-.3*sec<=R.c){const x=R.Q.seq[R.snap++];for(const p of held.keys())x.got.set(p,x.t)}
+  const i=R.Q.seq.findLastIndex(x=>x.t<=R.c+.001);if(i!=R.cur){R.cur=i;popMark()}
+  if(R.c>=R.Q.end+(R.kind=='play'?.4*sec:0)){if(R.kind=='play')popScore();popStop()}}
+function popPress(p){const R=pop.run;if(!R||R.kind!='play')return 'free';const sec=R.bpm/60,t=R.c;let ok=false;
+  for(const x of R.Q.seq)if(t>=x.t-.3*sec&&t<x.t+x.len){if(!x.got.has(p))x.got.set(p,t);if(x.pcs.has(p%12)||p%12==x.bass%12)ok=true}
+  return ok?'ok':t<-.3*sec?'free':'bad'}
+function popScore(){const R=pop.run,sec=R.bpm/60,seq=R.Q.seq,it=seq.map((x,i)=>{const pv=seq[i-1];if(pv&&cName(pv.c)==cName(x.c))return null;let done=-1e9,miss=[];for(const pc of x.must){const t=Math.min(...[...x.got].filter(([p])=>p%12==pc).map(([,t])=>t));if(t==1/0)miss.push(nm12(pc));else done=Math.max(done,t)}
+    const low=Math.min(...x.got.keys());return {x,pv,miss,late:miss.length?null:(done-x.t)/sec,low:x.got.size&&low%12!=x.bass%12}}).filter(Boolean);
+  const good=it.filter(o=>!o.miss.length&&o.late<=.25),slow=it.filter(o=>!o.miss.length&&o.late>.25),miss=it.filter(o=>o.miss.length),g={};
+  for(const o of [...slow,...miss]){const k=(o.pv?cName(o.pv.c)+' 到 ':'开头的 ')+cName(o.x.c);(g[k]??={k,o,n:0,s:[]}).n++;if(o.late!=null)g[k].s.push(o.late);else g[k].m=o.miss}
+  pop.res={n:it.length,good:good.length,slow:slow.length,miss:miss.length,list:Object.values(g).sort((a,b)=>b.n-a.n).slice(0,3),low:it.filter(o=>o.low).length}}
+function common(a,b){const k=[...a.pcs].filter(p=>b.pcs.has(p));return k.length?`${k.map(nm12).join('、')} 两个和弦都有，那根手指不用动，只移动其他手指。`:'两个和弦没有共同音，整只手一起平移，先看好最低的那个音。'}
+
+/* 左侧：和弦谱，或旋律的五线谱 */
+function popDraw(){const el=$('score');MIN.el=new Map;
+  if(pop.tab=='mel'&&popSong().mel){const g=Math.max(7,Math.min(11,(el.clientWidth-24)/82)),W=Math.max(600,el.clientWidth-24),ev={};
+    for(const n of popArr(pop.lv)){const k=n.t+n.h;(ev[k]??={t:n.t,d:n.d,h:n.h,vi:0,b:Math.floor(n.t/3+1e-6),ps:[]}).ps.push(n.p)}
+    const evs=Object.values(ev).sort((a,b)=>a.t-b.t),cs=popSeq(1).seq.map(x=>({b:x.i,o:0,d:3,name:cName(x.c),rn:cRom(x.c),f:x.c.r==7||x.c.r==4?1:x.c.r==0?4:5,pcs:[...x.pcs]}));
+    el.innerHTML=[0,1,2,3].map(p=>drawSys(p,W,g,evs,{ch:true,hint:L.hint,chords:cs})).join('');MIN.el=new Map([...el.querySelectorAll('.nt')].map(n=>[n.dataset.k,n]));if(ct)ct.l[ct.i].ns?.forEach(n=>noteEl(n)?.classList.add('on'));if(ct)el.querySelector('.nt.on')?.scrollIntoView({block:'nearest'});return}
+  const s=popSong(),Q=popSeq(1);let h='',row='';
+  Q.bars.forEach((b,i)=>{if(b.nl&&row){h+=`<div class="chart">${row}</div>`;row=''}
+    row+=`<div class="cell">${Q.seq.filter(x=>x.i==i).map(x=>`<button data-pc="${Q.seq.indexOf(x)}"><b>${esc(cName(x.c))}</b><small>${cRom(x.c)}</small><span>${x.rh.map(p=>nm12(p)).join(' ')}</span></button>`).join('')}${s.ly?`<p>${s.ly[i]}</p>`:''}</div>`;
+    const nx=Q.bars[i+1];if(!nx||nx.nl){const st=Q.bars.slice(0,i+1).findLast(x=>x.nl);h+=`<div class="chart">${row}</div>${st?.line?`<p class="lyr">${esc(st.line)}</p>`:''}`;row=''}});
+  el.innerHTML=`<h3 class="pt">${esc(s.title)}　${nm12(s.key+pop.shift)} 调，${s.beats} 拍子</h3>${h}<p class="soft">每格一小节。大字是和弦，下面是右手按的音，从低到高。左手弹和弦的根音；有斜杠时弹斜杠后面的音。</p>`;popMark()}
+function popMark(){const c=pop.run?.Q.seq[pop.run.cur]??(ct&&pop.tab!='mel'?{i:-1,ci:ct.i}:null);document.querySelectorAll('#score [data-pc]').forEach(b=>b.classList.remove('now'));if(!c)return;
+  const n=popSeq(1).seq.length,k=c.ci??pop.run.cur%n,b=document.querySelector(`#score [data-pc="${k}"]`);b?.classList.add('now');b?.scrollIntoView({block:'nearest'})}
+function popCt(){if(ct){ct=null;popDraw();return panel()}popStop();ctEnd='';
+  if(pop.tab=='mel'){const g={};for(const n of popArr(pop.lv))(g[n.t]??=[]).push(n);const l=Object.keys(g).map(Number).sort((a,b)=>a-b).map(t=>({n:`第 ${Math.floor(t/3+1e-6)+1} 小节`,ps:[...new Set(g[t].map(n=>n.p))],ns:g[t]}));ct={l,i:0,got:new Set}}
+  else ct={l:popSeq(1).seq.map(x=>({n:cName(x.c),ps:[...new Set([x.bass,...x.rh])]})),i:0,got:new Set};
+  popDraw();panel()}
+
+/* 右侧面板 */
+function popPanel(){const s=popSong(),Q=popSeq(1),t=pop.tab,run=pop.run,mine_=pops.some(x=>x.id==s.id);
+  let h=`<h3>流行伴奏</h3>${extPick()}<div class="btns">${seg('ptab',t,[['acc','伴奏'],['sing','弹唱'],['mel','弹旋律']])}</div>
+  <div class="btns"><select id="popSel" aria-label="选歌">${[...POPS,...pops].map(x=>`<option value="${x.id}"${x.id==s.id?' selected':''}>${esc(x.title)}</option>`).join('')}</select><button id="popEdit">${pop.edit?'收起':'加自己的歌'}</button>${mine_?'<button id="popDel">删掉这首</button>':''}</div>`;
+  if(pop.edit){const d=pop.draft;return h+`<h4>加自己的歌</h4><label>歌名<input type="text" id="pdT" value="${esc(d.title)}"></label><label>和弦和歌词<textarea id="pdX" rows="8" placeholder="G D Em C&#10;这里可以写这一行的歌词&#10;| G | D | Em D | C |">${esc(d.text)}</textarea></label><p class="soft">一个和弦算一小节。一小节里有两个和弦时，用竖线分开小节。和弦下一行可以写歌词。</p>
+   <div class="btns"><label>拍子 <select id="pdB"><option value="4"${d.beats==4?' selected':''}>4 拍</option><option value="3"${d.beats==3?' selected':''}>3 拍</option></select></label><label>速度 <input type="number" id="pdS" min="40" max="180" value="${d.bpm}"></label></div><p id="pdE"></p><div class="btns"><button class="go" id="popSave">保存</button></div><p class="soft">只存在这台电脑的浏览器里，不会上传。</p>`}
+  const go=(id,x)=>`<button class="go" id="${id}">${x}</button>`,spd=`<div class="spd"><label for="popB">速度</label><input id="popB" type="range" min="40" max="140" step="2" value="${popBpm()}"><output>${popBpm()}</output></div>`;
+  const key=`<h4>换调</h4><div class="btns"><button data-sh="-1">低半音</button><button data-sh="1">高半音</button>${pop.shift?'<button data-sh="0">回到原调</button>':''}</div><p>现在是 ${nm12(s.key+pop.shift)} 调。${pop.shift?`换成吉他弹唱的话，${(pop.shift+12)%12<=7?`变调夹夹 ${(pop.shift+12)%12} 品，还是按 ${nm12(s.key)} 调的指法`:`按 ${nm12(popKeyPc())} 调的和弦弹`}。`:''}</p>`;
+  const res=pop.res?`<div class="cnt"><div><b>${pop.res.good} / ${pop.res.n}</b><span>准时换到</span></div><div><b>${pop.res.slow}</b><span>慢了</span></div><div><b>${pop.res.miss}</b><span>没按全</span></div></div>${pop.res.list.map(g=>`<div class="iss"><b>${esc(g.k)}</b>${g.s.length?`平均晚 ${(g.s.reduce((a,b)=>a+b)/g.s.length).toFixed(1)} 秒`:`缺了 ${g.m.join('、')}`}。${g.o.pv?`<p>${common(g.o.pv,g.o.x)}只练这两个和弦来回换 8 次。</p>`:''}</div>`).join('')||'<p>每次都准时。可以加快一点，或者换一种伴奏型。</p>'}${pop.res.low?`<p class="soft">有 ${pop.res.low} 次最低音不是根音，检查一下左手。</p>`:''}`:'';
+  if(t=='acc'){h+=`<p>${s.tip||''}</p><div class="btns">${run?go('popStop','停止'):go('Lgo','跟着拍子弹')}${run?'':`<button id="Lct" aria-pressed="${!!ct}">${ct?'停止':'先看亮灯慢慢按'}</button><button data-prun="hear">听示范</button>`}</div>${ctLine()}${res}
+    <h4>第一步：左手根音，右手和弦</h4><p>看到 G，左手弹 G，右手按 G B D。弹法和你在小步舞曲里认的和弦完全一样，只是不用看五线谱。</p>
+    <h4>第二步：右手少移动</h4><div class="btns">${seg('pnear',pop.near?1:'',[['','每次从根音排'],[1,'就近转位']])}</div><p>${Q.seq[1]?common(Q.seq[0],Q.seq[1]).replace('两个和弦',cName(Q.seq[0].c)+' 和 '+cName(Q.seq[1].c)+' '):''}</p>
+    <h4>第三步：换伴奏型</h4><div class="btns">${seg('ppat',pop.pat,Object.entries(PATS).filter(([k])=>k!='push'||s.beats==4).map(([k,v])=>[k,v[0]]))}</div>${patGrid(pop.pat,s.beats)}<p>${PATS[pop.pat][1]}</p>${spd}<p class="soft">检查的是换和弦准不准，用哪种伴奏型、哪种转位都可以。</p>${key}`}
+  else if(t=='sing'){h+=`<p>弹唱时右手不弹旋律，旋律由你来唱。手上越简单，越唱得稳。</p><div class="btns">${run?go('popStop','停止'):go('Lgo','我来弹唱')}${run?'':'<button data-prun="hear">听示范</button>'}</div>${res}
+    ${s.mel?`<div class="btns"><button data-pguide aria-pressed="${pop.guide}">小声带旋律</button></div>`:''}
+    <h4>伴奏型</h4><div class="btns">${seg('ppat',pop.pat,Object.entries(PATS).filter(([k])=>k!='push'||s.beats==4).map(([k,v])=>[k,v[0]]))}</div>${spd}${key}
+    ${s.mel?`<p>旋律从 ${nameOf(Math.min(...popMel().map(n=>n.p)))} 到 ${nameOf(Math.max(...popMel().map(n=>n.p)))}。</p><div class="btns"><button id="popCap" aria-pressed="${pop.cap}">${pop.cap?'现在按一下你能舒服唱到的最高音':'按我的音域自动换调'}</button></div>`:'<p>唱着太高就往下移，太低就往上移。</p>'}
+    <h4>怎么练到能边弹边唱</h4><p>1. 先只弹，弹到不用看手。</p><p>2. 边弹边哼，不管歌词。</p><p>3. 边弹边念歌词，看清哪个字上换和弦。</p><p>4. 最后才唱。乱了就退回上一步。</p><p class="soft">这里只检查你弹的和弦，听不到你唱得准不准。</p>`}
+  else if(!s.mel)h+=`<p>这首只有和弦，没有旋律。</p><p>选 Amazing Grace 可以先学方法。自己想弹的歌，如果有 MIDI 文件，可以在右上角“落键练习”里导入，把旋律设成右手。</p>`;
+  else h+=`<p>没有人唱的时候，右手要自己把旋律弹出来，左手负责和弦。分三层加上去：</p><div class="btns">${seg('plv',pop.lv,[[1,'只有旋律'],[2,'加左手根音'],[3,'加和弦音']])}</div><div class="btns">${run?go('popStop','停止'):go('Lct',ct?'停止':'跟着亮灯弹')}${run?'':'<button data-prun="mel">听示范</button>'}</div>${ctLine()}
+    <h4>${['','第一层','第二层','第三层'][pop.lv]}</h4><p>${['','先把旋律弹顺。最高的那个音就是别人会跟着唱的音。','每小节第一拍，左手弹和弦的根音。两只手就已经像一首完整的曲子。','旋律的长音下面，加一两个和弦里的音。左手先弹根音，再弹五音。旋律永远在最上面，要弹得比别的音响。'][pop.lv]}</p><p>开头有一个弱起的 D，在第 1 小节之前。</p><h4>换成别的歌也一样</h4><p>先找旋律，再看和弦，长音下面补和弦音，短音不补。</p>${spd}${hints()}`;
+  return h}
+/* 事件 */
+function popClick(b){const d=b.dataset;
+  if(d.pc){const x=popSeq(1).seq[d.pc];popStop();listen([Object.assign([1,1,'B'],{notes:[x.bass,...x.rh].map(p=>({t:0,d:2.5,p,h:p==x.bass?'L':'R'}))})],b,true);return true}
+  if(d.prun){popStart(d.prun);return true}
+  if(b.id=='popStop'){popStop();return true}
+  if(b.id=='Lgo'){popStart('play');return true}
+  if(b.id=='Lct'){popCt();return true}
+  if(b.id=='popEdit'){popStop();pop.edit=!pop.edit;panel();return true}
+  if(b.id=='popDel'){popStop();pops=pops.filter(x=>x.id!=pop.id);store.set('pops',pops);pop.id='p1';pop.shift=0;popReset();return true}
+  if(b.id=='popCap'){pop.cap=!pop.cap;panel();return true}
+  if('pguide' in d){pop.guide=!pop.guide;popReset();return true}
+  if(d.sh){pop.shift=d.sh=='0'?0:Math.max(-9,Math.min(9,pop.shift+ +d.sh));popReset();return true}
+  if(b.id=='popSave'){const r=parseSheet(pop.draft.text),e=$('pdE');if(r.bad.length){e.textContent='看不懂这些和弦：'+r.bad.slice(0,5).join('、');return true}if(!r.bars.length){e.textContent='至少写一行和弦，例如 G D Em C';return true}
+    const c=r.bars[0].cs[0],n={id:'u'+Date.now().toString(36),title:pop.draft.title.trim()||'我的歌',key:/^m(?!aj)/.test(c.q)?(c.r+3)%12:c.r,beats:pop.draft.beats,bpm:Math.max(40,Math.min(180,pop.draft.bpm||76)),text:pop.draft.text,loop:r.bars.length<=8?2:1};
+    pops.push(n);const ok=store.set('pops',pops);pop.id=n.id;pop.shift=0;pop.edit=false;pop.draft={title:'',text:'',beats:4,bpm:76};popReset();toast(ok?'已保存在这台电脑上':'浏览器没法保存，关掉页面后会丢失');return true}
+  return false}
+function popReset(){popStop();ct=null;ctEnd='';pop.res=null;savePop();popDraw();panel()}
+function popSet(k,v){if(k=='ptab'){pop.tab=v;if(v=='mel'){pop.shift=0;if(!popSong().mel)pop.id='grace'}}else if(k=='pnear')pop.near=!!v;else if(k=='ppat')pop.pat=v;else if(k=='plv')pop.lv=+v;popReset()}
+function popChange(t){if(t.id=='popSel'){pop.id=t.value;pop.shift=0;if(pop.pat=='push'&&popSong().beats!=4)pop.pat='beat';popReset()}else popInput(t)}
+function popInput(t){if(t.id=='popB'){pop.bpm[popSong().id]=+t.value;t.nextElementSibling.textContent=t.value;if(pop.run)pop.run.bpm=+t.value;savePop()}
+  else if(t.id=='pdT')pop.draft.title=t.value;else if(t.id=='pdX')pop.draft.text=t.value;else if(t.id=='pdB')pop.draft.beats=+t.value;else if(t.id=='pdS')pop.draft.bpm=+t.value}
+function popCapKey(p){const mx=Math.max(...popMel().map(n=>n.p))-pop.shift;let s=p-mx;while(s<-9)s+=12;while(s>9)s-=12;if(s>6&&p-mx<0)s-=12;pop.shift=Math.max(-9,Math.min(9,s));pop.cap=false;popReset();toast(`换到 ${nm12(popKeyPc())} 调，最高音是 ${nameOf(mx+pop.shift)}`);return 'ok'}
 
 /* ── 练习与诊断 ── */
 function range(){if(L.rng=='bar')return [L.bar,L.bar];if(L.rng=='all')return L.day<4?[L.day*8,L.day*8+7]:[0,31];return [L.ph*4,L.ph*4+3]}
@@ -1061,6 +1208,7 @@ function panel(){
   if(L.step=='read')h=readPanel();
   else if(L.step=='gate')h=gatePanel();
   else if(L.step=='ear')h=earPanel();
+  else if(isPop())h=popPanel();
   else if(L.step=='ext'&&L.ext=='jazz')h=jazzPanel();
   else if(L.step=='ext'&&L.ext=='guitar')h=guitarPanel();
   else if(L.step=='study'){
@@ -1094,28 +1242,31 @@ function panel(){
   $('day').value=L.day;
   $('steps').innerHTML=STEPS.map(([k,t,m])=>{const s=spentOf(k),d=s>=m*60;return `<button data-step="${k}" aria-pressed="${k==L.step}" class="${d?'done':''}"><span>${k=='ext'?'延伸：'+EXTN[EXT[L.day]]:t}</span>${d?'':`<small>${s<20?m+' 分钟':Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')+' / '+m+' 分'}</small>`}</button>`}).join('');
 }
-function goStep(k){stopListen();pause();pass=null;L.step=k;L.res=null;L.sel=null;resetQuiz();resetEar();ct=null;ctEnd='';if(L.rng=='bar')L.rng='one';cfg.hand=k=='play'?L.hand:'B';if(k=='ext'&&L.step!=L.was)L.ext=EXT[L.day];L.was=k;undo=[];saveL();
+function goStep(k){stopListen();pop.run=null;silence();pop.res=null;pop.cap=false;pause();pass=null;L.step=k;L.res=null;L.sel=null;resetQuiz();resetEar();ct=null;ctEnd='';if(L.rng=='bar')L.rng='one';cfg.hand=k=='play'?L.hand:'B';if(k=='ext'&&L.step!=L.was)L.ext=EXT[L.day];L.was=k;undo=[];saveL();
   clock=-50;loop.on=false;document.body.classList.toggle('fall',L.fall&&L.step=='play');score5();panel()}
 function setLearn(on){
   if(on==L.on&&stash)return;
   if(on){pause();stash={...cfg};L.on=true;openSong(SONGS.find(s=>s.id=='minuet'));cfg.range='all';MIN={ev:voicesOf(song)};document.body.classList.add('learn');goStep(L.step)}
-  else{stopListen();pause();L.on=false;document.body.classList.remove('learn','fall');Object.assign(cfg,stash||{});stash=null;openSong([...SONGS,...imported].find(s=>s.id==cfg.song)||SONGS[0])}
+  else{stopListen();pop.run=null;silence();pause();L.on=false;document.body.classList.remove('learn','fall');Object.assign(cfg,stash||{});stash=null;openSong([...SONGS,...imported].find(s=>s.id==cfg.song)||SONGS[0])}
   $('mode').textContent=on?'落键练习':'读懂曲子';store.set('view',on?'learn':'fall');layout();
 }
 /* 每帧：推进试听、移动光标、更新音符颜色、累计练习时间 */
 let tickAt=0;
 function lessonFrame(now){
+  if(pop.run)popFrame(now);
   if(L.seq)stepSeq(now);
   else if(playing&&pass){if(L.day==4&&L.rng=='all'){const ph=Math.max(0,Math.min(31,Math.floor(clock/3+1e-6)))>>2;if(ph!=L.ph&&ph>L.ph){L.ph=ph;score5()}}cursor(Math.max(clock,pass.start));paintRes()}
   if(now-tickAt>1000){const d=tickAt?Math.min(2,(now-tickAt)/1000):0;tickAt=now;if(playing||L.seq)lastAct=now;
     if(!document.hidden&&now-lastAct<90000){const k=L.day+L.step,a=spent[k]||0;spent[k]=a+d;if(Math.floor(a/5)!=Math.floor(spent[k]/5)){store.set('spent',spent);
       const m=STEPS.find(s=>s[0]==L.step)[2]*60,b=document.querySelector(`#steps [data-step="${L.step}"] small`);if(b&&spent[k]>=20)b.textContent=Math.floor(spent[k]/60)+':'+String(Math.floor(spent[k]%60)).padStart(2,'0')+' / '+m/60+' 分';
-      if(a<m&&spent[k]>=m){const i=STEPS.findIndex(s=>s[0]==L.step);toast(i<5?`这一步的 ${m/60} 分钟到了，可以进“${STEPS[i+1][1]}”了`:'今天的 30 分钟完成了');if(!playing&&!L.seq)panel()}}}}
+      if(a<m&&spent[k]>=m){const i=STEPS.findIndex(s=>s[0]==L.step);toast(i<5?`这一步的 ${m/60} 分钟到了，可以进“${STEPS[i+1][1]}”了`:'今天的 30 分钟完成了');if(!playing&&!L.seq&&!pop.run&&!pop.edit)panel()}}}}
 }
 function lessonKey(p){
   if(L.step=='read')return quizKey(p);
   if(L.step=='ear')return earKey(p);
+  if(isPop()&&pop.cap)return popCapKey(p);
   if(ct)return ctKey(p);
+  if(isPop())return popPress(p);
   if(isMake()&&L.sel!=null){const s=selPos();if(s&&p>=57&&p<=84){const b=melNow();let t=L.sel+b[s[0]][s[1]][1];edit(m=>m[s[0]][s[1]][0]=p);if(t<L.ph*12+12-.01){L.sel=t;score5();panel()}}}
   return null;
 }
@@ -1129,6 +1280,7 @@ $('lesson').addEventListener('click',e=>{
   const nt=e.target.closest('.nt.pick');if(nt){stopListen();L.sel=+nt.dataset.t;score5();panel();return}
   const dm=e.target.closest('.sys.dim');if(dm){if(playing)return;pass=null;stopListen();L.ph=+dm.dataset.ph;L.rng='one';L.res=null;L.sel=null;resetQuiz();resetEar();ct=null;ctEnd='';undo=[];saveL();score5();panel();return}
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(isPop()&&!d.step&&popClick(b))return;
   if(d.step)goStep(d.step);
   else if(d.ans!=null)quizAns(d.ans);
   else if(d.ear)earAns(d.ear);
@@ -1140,7 +1292,8 @@ $('lesson').addEventListener('click',e=>{
   else if(d.seg)listen([[L.ph*4+1,L.ph*4+4,'B']],b);
   else if(d.bar){L.rng='bar';L.bar=+d.bar;L.ph=L.bar>>2;L.res=null;L.speed=Math.max(30,Math.min(L.speed,L.speed-10));score5();panel()}
   else if(d.mv)move(+d.mv);else if(d.rh)setRhythm(+d.rh);
-  else if(d.set){const v=d.v;stopListen();
+  else if(d.set&&/^p(tab|near|pat|lv)$/.test(d.set))popSet(d.set,d.v);
+  else if(d.set){const v=d.v;stopListen();popStop();
     if(d.set=='hint')L.hint=+v;
     else if(d.set=='nc')L.nc=!!v;
     else{pause();pass=null;L.res=null;L.sel=null;undo=[];resetQuiz();resetEar();ct=null;ctEnd='';
@@ -1158,8 +1311,8 @@ $('lesson').addEventListener('click',e=>{
   else if(b.id=='Lundo'&&undo.length){mel[L.ph]=JSON.parse(undo.pop());store.set('mel',mel);L.sel=null;score5();panel()}
   else if(b.id=='Lback'){L.sel=null;edit(()=>mel[L.ph]=origMel(L.ph))}
 });
-$('lesson').addEventListener('change',e=>{if(e.target.id=='phSel'){pause();pass=null;stopListen();L.ph=+e.target.value;L.rng='one';L.res=null;L.sel=null;resetQuiz();resetEar();ct=null;ctEnd='';score5();panel()}});
-$('lesson').addEventListener('input',e=>{if(e.target.id=='Lsp'){L.speed=+e.target.value;cfg.speed=L.speed;e.target.nextElementSibling.textContent=L.speed+'%';saveL()}});
+$('lesson').addEventListener('change',e=>{if(isPop())return popChange(e.target);if(e.target.id=='phSel'){pause();pass=null;stopListen();L.ph=+e.target.value;L.rng='one';L.res=null;L.sel=null;resetQuiz();resetEar();ct=null;ctEnd='';score5();panel()}});
+$('lesson').addEventListener('input',e=>{if(isPop())return popInput(e.target);if(e.target.id=='Lsp'){L.speed=+e.target.value;cfg.speed=L.speed;e.target.nextElementSibling.textContent=L.speed+'%';saveL()}});
 new ResizeObserver(()=>{if(L.on&&$('score').clientWidth!=L.w){L.w=$('score').clientWidth;score5()}}).observe($('score'));
 if(store.get('view','learn')=='learn')setLearn(true);else $('mode').textContent='读懂曲子';
 if(!L.on)openSong([...SONGS,...imported].find(s=>s.id==cfg.song)||SONGS[0]);
