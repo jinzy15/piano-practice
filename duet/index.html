@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; media-src blob:; img-src 'self' data:">
+<title>钢琴吉他合奏</title>
+<style>
+:root{--bg:#21090f;--panel:#351019;--line:#5c2230;--ink:#fff6ee;--soft:#dcb9b3;--felt:#c2183a;--p:#86cdf5;--g:#ffb185;--dark:#2a0b12}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:16px/1.55 "PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
+main,header{max-width:1180px;margin:0 auto;padding:0 18px}main{padding-bottom:80px}
+header{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;padding-top:16px}
+h1{font:600 26px/1.2 "Songti SC","Noto Serif SC",serif;margin:0 6px 0 0}h2{font-size:18px;margin:0}p{margin:6px 0}a{color:var(--p)}.soft{color:var(--soft);font-size:14px}.sp{flex:1}
+button,select,input,.file{font:inherit;color:inherit}button,.file,select,input[type=text],input[type=number]{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 15px}
+button,.file,select{cursor:pointer}.file{display:inline-flex;align-items:center;position:relative}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}.file:focus-within{outline:3px solid var(--p)}
+button:hover,.file:hover{border-color:var(--soft)}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--dark);border-color:var(--ink)}input[type=range]{width:120px;accent-color:var(--ink)}input[type=checkbox]{width:19px;height:19px;accent-color:var(--ink);margin:0}input[type=number]{width:96px}
+label{display:inline-flex;align-items:center;gap:7px}.row{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center}
+.seg{display:flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
+.seg [data-v=p][aria-pressed=true]{background:var(--p);border-color:var(--p)}.seg [data-v=g][aria-pressed=true]{background:var(--g);border-color:var(--g)}
+#bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin:12px -18px 0;padding:10px 18px}
+#rec{background:var(--felt);border-color:var(--felt);font-weight:600;min-width:112px}#rec.on{background:var(--ink);color:var(--dark)}#play{min-width:92px}
+#clock{font-variant-numeric:tabular-nums;font-weight:600;min-width:9ch}#say{min-height:25px;margin:6px 0 0}
+section{margin-top:20px}.lane{border-left:5px solid var(--c);padding:2px 0 2px 14px}.lane+.lane{margin-top:22px}.lane canvas{display:block;width:100%;height:58px;background:var(--panel);border-radius:6px;margin:8px 0;cursor:pointer}
+.take{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;padding:5px 0;border-top:1px solid var(--line)}.take button,.take a.b{min-height:36px;padding:0 11px;font-size:14px}.take .nud{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-variant-numeric:tabular-nums}
+a.b{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 15px;color:inherit;text-decoration:none;background:var(--panel)}a.b.go{background:var(--ink);color:var(--dark);font-weight:600}
+#lev{width:110px;height:9px;border-radius:5px;background:var(--line);overflow:hidden}#lev i{display:block;height:100%;width:0;background:var(--g)}
+#sheet{background:#fffaf3;color:#1d1014;border-radius:8px;padding:10px 10px 4px;margin-top:10px;overflow:hidden}#sheet svg{display:block;width:100%;touch-action:manipulation}
+#sheet .l{stroke:#8d7b78;stroke-width:1}#sheet .b{stroke:#1d1014;stroke-width:1.2}#sheet .s{stroke:#1d1014;stroke-width:1.5;fill:none}#sheet .bm{stroke:#1d1014;stroke-width:4.5}#sheet .c{font:700 18px system-ui;fill:#a3401a}#sheet .no{font:11px system-ui;fill:#8d7b78}
+#sheet .hit{fill:transparent;cursor:pointer}#sheet .hit:hover{fill:#c2183a12}#sheet .pos{fill:#c2183a1f}#sheet .sel{fill:#0b6ea8;stroke:#0b6ea8}#sheet .csel{fill:#0b6ea824}#sheet .cur{stroke:#c2183a;stroke-width:2.5}#sheet .nn{font:10px system-ui;fill:#0b6ea8;text-anchor:middle}
+#chs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}#chs div{border:1px solid var(--line);border-radius:8px;padding:5px 7px 3px;text-align:center;font-weight:600}#chs div.on{background:var(--g);color:var(--dark);border-color:var(--g)}#chs svg{display:block;width:58px;height:62px}#chs svg *{stroke:currentColor}#chs svg circle,#chs svg text{fill:currentColor;stroke:none}
+#edit{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px}#edit .row+.row{margin-top:10px}
+dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:620px;width:calc(100% - 32px);padding:20px}dialog::backdrop{background:#000a}dialog h3{font-size:17px;margin:18px 0 2px}dialog h3:first-of-type{margin-top:10px}
+progress{width:100%;height:10px;accent-color:var(--p)}audio{height:44px;max-width:100%}summary{cursor:pointer;padding:8px 0}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--dark);border-radius:8px;padding:9px 16px;display:flex;gap:14px;align-items:center;max-width:92vw;z-index:9}#toast button{min-height:34px;background:none;border-color:var(--dark)}
+</style></head><body>
+<header><h1>合奏</h1><select id="songs" aria-label="选一首"></select><input type="text" id="nm" aria-label="歌名" maxlength="60" hidden><button id="ren">改名</button><button id="add">加一首歌</button><div class="sp"></div><a href="../">练钢琴</a><a href="../guitar/">玩吉他</a></header>
+<main>
+<div id="bar"><div class="row">
+<button id="rec">录音</button><button id="play">播放</button><button id="home">回开头</button>
+<div class="seg" id="arm" role="group" aria-label="录哪一样"><button data-v="p">录钢琴</button><button data-v="g">录吉他</button><button data-v="b">一起录</button></div>
+<label id="spdL">速度 <select id="spd"><option value="0.5">50%</option><option value="0.65">65%</option><option value="0.8">80%</option><option value="1">原速</option></select></label>
+<span id="clock"></span></div>
+<div class="row" id="hear" style="margin-top:8px"><span class="soft">陪我的声音</span><label><input type="checkbox" id="oC">节拍器</label><label><input type="checkbox" id="oM">示范旋律</label><label><input type="checkbox" id="oG">示范和弦</label><label id="oRL"><input type="checkbox" id="oR">原曲</label></div>
+<p id="say" role="status"></p></div>
+
+<section id="paper"><div class="row"><h2 id="title"></h2><span class="soft" id="info"></span><div class="sp"></div><label id="capL">变调夹 <select id="cap"></select></label><button id="edB" aria-pressed="false" aria-controls="edit">改谱</button></div>
+<div id="edit" hidden>
+<div class="row"><span id="selT" class="soft"></span><span id="nTools" class="row"><button data-e="up">高半音</button><button data-e="dn">低半音</button><button data-e="lf">往前</button><button data-e="rt">往后</button><button data-e="sh">短一点</button><button data-e="lo">长一点</button><button data-e="del">删掉</button></span>
+<span id="cTools" class="row"><label>和弦 <input type="text" id="cIn" size="7" autocomplete="off"></label></span><div class="sp"></div><button id="undo">撤销</button></div>
+<div class="row"><label style="flex:1">一串和弦 <input type="text" id="cs" placeholder="G D Em C　一小节一个；一小节两个写成 G,D" style="flex:1;min-width:200px" autocomplete="off"></label><button id="csB">从选中的小节填入</button><button data-e="more">加 4 小节</button><button data-e="less">去掉末尾 4 小节</button></div>
+<details id="beat"><summary>节拍对不上</summary><div class="row"><label>每分钟 <input type="number" id="bpm" min="30" max="260" step="0.01"> 拍</label><button data-b="half">慢一倍</button><button data-b="dbl">快一倍</button><label>每小节 <select id="bpb"><option>2</option><option>3</option><option>4</option><option>6</option></select> 拍</label><span id="bo" class="row"><button data-b="one">小节线往后一拍</button><button data-b="hf">往后半拍</button></span><label id="ptL">主旋律取自 <select id="pt"></select></label></div><p class="soft" id="bw"></p></details></div>
+<div id="chs"></div><div id="sheet"></div></section>
+
+<section><div class="lane" style="--c:var(--p)"><div class="row"><h2>钢琴</h2><span id="pS" role="status"></span><button id="pB">连接钢琴</button><div class="sp"></div><label>音量 <input type="range" id="vp" min="0" max="150"></label></div>
+<p class="soft">琴的 USB 只送按键，不送声音。这里记下你按的每个键、力度和踏板，再用真钢琴采样放出来。没接琴时可以用电脑键盘：A 到 ' 是白键，上面一排是黑键，Z、X 换八度。</p><label><input type="checkbox" id="mon">弹的时候电脑也出声</label>
+<canvas id="lp" role="img" aria-label="钢琴录音"></canvas><div id="tp"></div></div>
+<div class="lane" style="--c:var(--g)"><div class="row"><h2>吉他</h2><span id="gS" role="status"></span><button id="gB">接上吉他</button><select id="gD" aria-label="吉他输入" hidden></select><div id="lev" hidden><i></i></div><div class="sp"></div><label>音量 <input type="range" id="vg" min="0" max="150"></label></div>
+<p class="soft" id="gH">点“接上吉他”，在 Chrome 的提示里选“允许”。</p>
+<canvas id="lg" role="img" aria-label="吉他录音"></canvas><div id="tg"></div></div>
+<p class="soft">每一遍都留着，存在这台电脑的 Chrome 里。想重录一小段，就点到那里再录，新的会盖住旧的那段；把新的勾掉，旧的就回来。</p></section>
+
+<section><h2>导出我的演奏</h2><div class="row" style="margin-top:8px"><select id="xw" aria-label="导出哪些"><option value="b">钢琴和吉他合在一起</option><option value="p">只要钢琴</option><option value="g">只要吉他</option></select><select id="xf" aria-label="格式"><option value="mp3">MP3（发给朋友）</option><option value="wav">WAV（不压缩）</option></select><label id="xrL"><input type="checkbox" id="xr">混进原曲</label><button id="xb">导出</button></div>
+<p id="xs" role="status"></p><div class="row" id="xo" hidden><audio id="xa" controls></audio><a class="b go" id="xd">下载</a></div></section>
+<p class="soft" style="margin-top:28px">歌、谱和录音只存在这台电脑里，不会上传。清除 Chrome 的网站数据会把它们一起删掉，喜欢的请导出保存。<br>扒谱用 Spotify 的 Basic Pitch（Apache 2.0），MP3 用 LAME（LGPL，<a href="https://lame.sourceforge.io" target="_blank" rel="noopener">lame.sourceforge.io</a>），钢琴采样 Salamander Grand Piano（Alexander Holm，CC BY 3.0），吉他示范音色 MuseScore MS Basic（MIT）。</p>
+</main>
+<dialog id="dlg" aria-labelledby="dT"><div class="row"><h2 id="dT">加一首歌</h2><div class="sp"></div><button id="dX">关闭</button></div>
+<div id="dM"><h3>扒谱：放进歌的文件</h3><p class="soft">MP3、M4A、WAV 或 MIDI。MIDI 最准。音频会听出一份草稿，和弦通常比旋律可靠，要自己听着改。</p><label class="file">选文件<input type="file" id="fl" accept="audio/*,video/mp4,.mid,.midi,.m4a,.flac"></label>
+<h3>自己写：空白谱</h3><p class="soft">已经有和弦谱时，直接把和弦填进来就能录。</p><button id="nB">新建空白谱</button>
+<h3>随便弹：不用谱</h3><p class="soft">没有节拍器，想到什么弹什么。弹完可以把它变成谱。</p><button id="nF">新建即兴</button>
+<h3 id="dDh">不要了</h3><button id="nD">删除现在这首</button></div>
+<div id="dP" hidden><p id="dS" role="status"></p><progress id="dG" max="1"></progress></div><p id="dE" role="alert"></p></dialog>
+<div id="toast" hidden><span role="status"></span><button>撤销</button></div>
+<script src="core.js"></script><script src="glyph.js"></script><script src="sound.js"></script><script src="sheet.js"></script><script src="app.js"></script></body></html>
